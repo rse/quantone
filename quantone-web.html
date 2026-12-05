@@ -719,7 +719,7 @@
                         <div class="heading">Mapping</div>
                         <div class="pair">
                             <div class="box" v-bind:style="{ backgroundColor: source, color: contrast(source) }">
-                                <span class="label">SOURCE<template v-if="preview !== null"> (ANSI {{ preview }})</template></span>
+                                <span class="label">SOURCE<template v-if="previewLabel !== null"> ({{ previewLabel }})</template></span>
                                 <span class="hex">{{ source }}</span>
                             </div>
                             <div class="link">
@@ -1086,6 +1086,13 @@
                 /*  the source color of the mapping: the hovered ANSI color, or the one of the hue circle  */
                 source () {
                     return this.preview !== null ? ansi256[this.preview] : this.wheelSource
+                },
+
+                /*  the label of the hovered ANSI color: its index, plus its name for a system color  */
+                previewLabel () {
+                    if (this.preview === null)
+                        return null
+                    return this.preview < 16 ? `ANSI ${this.preview}: ${ansi16[this.preview][0]}` : `ANSI ${this.preview}`
                 },
 
                 /*  the palette color the source color is mapped onto (or null on invalid parameters)  */

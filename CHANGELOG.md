@@ -6,6 +6,8 @@ ChangeLog
 ------------------
 
 - IMPROVEMENT [othr]: web page: GitHub logo icon in header, linking to the GitHub repository
+- BUGFIX [othr]: web page: highlight the palette slot by the ramp and shade the API selects, instead of the nearest color (wrong cell on duplicate colors)
+- BUGFIX [othr]: web page: keep showing the palette ramps when only the grey threshold or the hue shift is invalid
 
 0.9.3 (2026-12-06)
 ------------------

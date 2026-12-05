@@ -21,6 +21,8 @@ ramps, each with the same number of *shades*. This way, the colors of
 an application, a terminal program, a website, or a diagram can be
 reduced to an unobtrusive and uniform color scheme.
 
+<img src="https://raw.githubusercontent.com/rse/quantone/master/quantone-web.png" alt=""/>
+
 **Quantone** is based on the following foundational rules:
 
 1. *Palette Ramps*:

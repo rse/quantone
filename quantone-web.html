@@ -1180,7 +1180,7 @@
 
                 /*  the palette ramps (derived exactly like the API, which does not expose them)  */
                 ramps () {
-                    if (Object.values(this.errors).some((error) => error !== ""))
+                    if ([ "neutral", "accent", "shades", "chromatic" ].some((key) => this.errors[key] !== ""))
                         return null
                     const shades    = Number(this.shades)
                     const chromatic = Number(this.chromatic)
@@ -1212,18 +1212,20 @@
                     })
                 },
 
-                /*  the palette slot of the target color (the ramp cell nearest to it)  */
+                /*  the palette slot of the target color (the ramp and shade selected exactly like the API)  */
                 slot () {
                     if (this.ramps === null || this.target === null)
                         return null
-                    const t = hexToRGB(this.target)
-                    let best = null
-                    this.ramps.forEach((ramp, r) => ramp.colors.forEach((color, s) => {
-                        const d = hexToRGB(color).reduce((sum, v, k) => sum + (v - t[k]) ** 2, 0)
-                        if (best === null || d < best.d)
-                            best = { ramp: r, shade: s, d }
-                    }))
-                    return best
+                    const [ L, C, H ] = rgbToLCH(hexToRGB(this.source))
+                    const [ , , ah ]  = rgbToLCH(hexToRGB(resolveColor(this.accent)))
+                    const chromatic   = Number(this.chromatic)
+                    let ramp = 0
+                    if (C >= this.greyThreshold) {
+                        const d = (H + this.hueShift - ah) % 360
+                        ramp = 1 + (Math.round((d < 0 ? d + 360 : d) / (360 / chromatic)) % chromatic)
+                    }
+                    const shade = Math.round(Math.max(0, Math.min(1, L)) * (Number(this.shades) - 1))
+                    return { ramp, shade }
                 },
 
                 /*  the 256 ANSI colors and the palette colors they are mapped onto  */

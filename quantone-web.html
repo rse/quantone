@@ -99,36 +99,46 @@
                 outline-offset: 4px;
             }
 
-            /*  main layout: parameters, source, and mapping columns  */
+            /*  main layout: three columns (parameters and palette, source and ANSI 256 colors,
+                mapping and API call), where the second one fits the ANSI color cube of
+                3 x 2 blocks (447px plus padding), the third one moves below the first two
+                on smaller screens, and all columns stack on even smaller screens  */
             .main {
                 display: grid;
-                grid-template-columns: 300px auto minmax(420px, 1fr);
-                gap: 32px;
+                grid-template-columns: 300px 479px 346px;
+                gap: 16px;
                 align-items: start;
-                max-width: 1400px;
             }
-            @media (max-width: 1180px) {
+            .column {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+            }
+            @media (max-width: 1260px) {
+                .main {
+                    grid-template-columns: 300px 479px;
+                }
+                .main > .column:last-child {
+                    grid-column: 1 / -1;
+                }
+            }
+            @media (max-width: 890px) {
                 .main {
                     grid-template-columns: 1fr;
-                    max-width: 560px;
+                    max-width: 479px;
                 }
             }
 
             /*  dark boxes of all sections  */
-            .params, .source, .mapping, .palette, .ansi {
+            .params, .source, .mapping, .palette, .ansi, .api {
                 background-color: #323232;
                 border-radius: 10px;
-                padding: 24px 20px;
-            }
-            .output {
-                display: flex;
-                flex-direction: column;
-                gap: 32px;
+                padding: 19px 16px;
             }
 
             /*  parameters column  */
             .params {
-                padding-bottom: 8px;
+                padding-bottom: 6px;
             }
             .params .heading:not(:first-child) {
                 margin-top: 8px;
@@ -196,12 +206,12 @@
             }
             .params .field .below {
                 grid-column: 1 / 3;
+                margin-bottom: 2px;
             }
             .params .field .hint {
                 grid-column: 1 / 3;
                 color: #8a8a8a;
                 font-size: 8.5pt;
-                margin-top: 4px;
             }
             .params .field .error {
                 grid-column: 1 / 3;
@@ -219,6 +229,7 @@
             }
             .source .circle {
                 position: relative;
+                margin: 0 auto;
                 cursor: crosshair;
                 touch-action: none;
             }
@@ -250,8 +261,8 @@
             }
             .source .legend {
                 position: absolute;
-                top: 24px;
-                right: 20px;
+                top: 19px;
+                right: 16px;
                 display: flex;
                 flex-direction: column;
                 gap: 4px;
@@ -303,7 +314,7 @@
                 flex: 1;
                 height: 130px;
                 border-radius: 10px;
-                padding: 16px 18px;
+                padding: 16px 14px;
                 box-sizing: border-box;
                 display: flex;
                 flex-direction: column;
@@ -316,7 +327,7 @@
             }
             .pair .box .hex {
                 font-family: "Source Code Pro", monospace;
-                font-size: 15pt;
+                font-size: 13pt;
             }
             .pair .box.invalid {
                 background-color: #2b2b2b;
@@ -400,11 +411,6 @@
             }
 
             /*  ANSI 256 section: view toggle, system colors, greys, and color cube  */
-            .ansi {
-                margin-top: 32px;
-                max-width: 1400px;
-                box-sizing: border-box;
-            }
             .ansi .head {
                 display: flex;
                 align-items: center;
@@ -441,24 +447,14 @@
                 font-size: 9pt;
             }
             .ansi .body {
-                container-type: inline-size;
                 display: flex;
-                flex-wrap: wrap;
-                gap: 24px 32px;
+                flex-direction: column;
+                gap: 24px;
             }
             .ansi .basics {
                 display: flex;
-                flex-direction: column;
                 flex-wrap: wrap;
                 gap: 16px 32px;
-            }
-
-            /*  once the color cube no longer fits beside them (system/greys 229px + gap 32px
-                + cube 1086px), place system colors and greys side by side instead  */
-            @container (max-width: 1346px) {
-                .ansi .basics {
-                    flex-direction: row;
-                }
             }
             .ansi .label {
                 color: #b8b8b8;
@@ -475,126 +471,223 @@
             }
             .ansi .system {
                 display: grid;
-                grid-template-columns: repeat(8, 26px);
+                grid-template-columns: repeat(8, 21px);
                 gap: 3px;
             }
             .ansi .system .cell {
-                height: 26px;
+                height: 21px;
             }
             .ansi .greys {
                 display: grid;
-                grid-template-columns: repeat(8, 26px);
+                grid-template-columns: repeat(8, 21px);
                 gap: 3px;
             }
             .ansi .greys .cell {
-                height: 26px;
+                height: 21px;
             }
             .ansi .cube {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 12px;
+                max-width: 447px;
             }
             .ansi .cube .block {
                 display: grid;
-                grid-template-columns: repeat(6, 26px);
+                grid-template-columns: repeat(6, 21px);
                 gap: 3px;
             }
             .ansi .cube .cell {
-                height: 26px;
+                height: 21px;
+            }
+
+            /*  header: logo on the left, API call flushed right  */
+            .header {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 24px 32px;
+                max-width: 1400px;
+                margin-bottom: 24px;
+            }
+            .header h1 {
+                margin: 0;
+            }
+            .api pre {
+                margin: 0;
+                color: #e0e0e0;
+                font-size: 10pt;
+                line-height: 1.5;
+                overflow-x: auto;
+            }
+            .api .comment {
+                color: #b0b0b0;
+            }
+            .api .keyword {
+                color: #5fa0ec;
+                font-weight: bold;
+            }
+            .api .value {
+                color: #d8a874;
             }
         </style>
     </head>
     <body>
         <div id="app">
-            <h1><img src="quantone-logo-dark.svg" alt="Quantone"/></h1>
+            <!--  header: logo  -->
+            <div class="header">
+                <h1><img src="quantone-logo-dark.svg" alt="Quantone"/></h1>
+            </div>
 
             <div class="main">
-                <!--  parameters, grouped, with units, ranges, and per-field errors  -->
-                <section class="params">
-                    <div class="heading">Palette</div>
-                    <div class="field" v-bind:class="{ invalid: errors.neutral }">
-                        <label for="neutral">neutral</label>
-                        <div class="value">
-                            <input class="swatch" type="color" aria-label="neutral color picker"
-                                v-bind:value="picker(neutral)" v-on:input="neutral = $event.target.value"/>
-                            <input id="neutral" v-model="neutral"/>
+                <!--  first column: parameters and palette  -->
+                <div class="column">
+                    <!--  parameters, grouped, with units, ranges, and per-field errors  -->
+                    <section class="params">
+                        <div class="heading">Parameters</div>
+                        <div class="field" v-bind:class="{ invalid: errors.neutral }">
+                            <label for="neutral">neutral</label>
+                            <div class="value">
+                                <input class="swatch" type="color" aria-label="neutral color picker"
+                                    v-bind:value="picker(neutral)" v-on:input="neutral = $event.target.value"/>
+                                <input id="neutral" v-model="neutral"/>
+                            </div>
+                            <div class="error" v-if="errors.neutral">{{ errors.neutral }}</div>
                         </div>
-                        <div class="error" v-if="errors.neutral">{{ errors.neutral }}</div>
-                    </div>
-                    <div class="field" v-bind:class="{ invalid: errors.accent }">
-                        <label for="accent">accent</label>
-                        <div class="value">
-                            <input class="swatch" type="color" aria-label="accent color picker"
-                                v-bind:value="picker(accent)" v-on:input="accent = $event.target.value"/>
-                            <input id="accent" v-model="accent"/>
+                        <div class="field" v-bind:class="{ invalid: errors.accent }">
+                            <label for="accent">accent</label>
+                            <div class="value">
+                                <input class="swatch" type="color" aria-label="accent color picker"
+                                    v-bind:value="picker(accent)" v-on:input="accent = $event.target.value"/>
+                                <input id="accent" v-model="accent"/>
+                            </div>
+                            <div class="error" v-if="errors.accent">{{ errors.accent }}</div>
                         </div>
-                        <div class="error" v-if="errors.accent">{{ errors.accent }}</div>
-                    </div>
 
-                    <div class="heading">Ramps</div>
-                    <div class="field" v-bind:class="{ invalid: errors.shades }">
-                        <label for="shades">shades</label>
-                        <div class="value"><input id="shades" type="number" min="2" v-model="shades"/></div>
-                        <input class="below" type="range" min="2" max="64" step="1" v-model="shades"
-                            aria-label="shades" v-bind:style="{ '--p': percent(Number(shades), 2, 64) }"/>
-                        <div class="error" v-if="errors.shades">{{ errors.shades }}</div>
-                        <div class="hint" v-else>≥ 2 shades per ramp</div>
-                    </div>
-                    <div class="field" v-bind:class="{ invalid: errors.chromatic }">
-                        <label for="chromatic">chromatic</label>
-                        <div class="value"><input id="chromatic" type="number" min="1" v-model="chromatic"/></div>
-                        <input class="below" type="range" min="1" max="12" step="1" v-model="chromatic"
-                            aria-label="chromatic" v-bind:style="{ '--p': percent(Number(chromatic), 1, 12) }"/>
-                        <div class="error" v-if="errors.chromatic">{{ errors.chromatic }}</div>
-                        <div class="hint" v-else>≥ 1 hue segments</div>
-                    </div>
-
-                    <div class="heading">Mapping</div>
-                    <div class="field" v-bind:class="{ invalid: errors.threshold }">
-                        <label for="threshold">grey threshold</label>
-                        <div class="value"><input id="threshold" type="number" min="0" step="0.01" v-model="threshold"/></div>
-                        <input class="below" type="range" min="0" max="0.2" step="0.01" v-model="threshold"
-                            aria-label="grey threshold" v-bind:style="{ '--p': percent(greyThreshold, 0, 0.2) }"/>
-                        <div class="error" v-if="errors.threshold">{{ errors.threshold }}</div>
-                        <div class="hint" v-else>OKLCH chroma, 0 … 0.2</div>
-                    </div>
-                    <div class="field" v-bind:class="{ invalid: errors.shift }">
-                        <label for="shift">hue shift</label>
-                        <div class="value"><input id="shift" type="number" min="-180" max="180" v-model="shift"/><span class="unit">°</span></div>
-                        <input class="below" type="range" min="-180" max="180" step="1" v-model="shift"
-                            aria-label="hue shift" v-bind:style="{ '--p': percent(hueShift, -180, 180) }"/>
-                        <div class="error" v-if="errors.shift">{{ errors.shift }}</div>
-                        <div class="hint" v-else>OKLCH hue rotation, −180 … +180</div>
-                    </div>
-                </section>
-
-                <!--  source: hue circle with marker and legend, and the lightness slider  -->
-                <section class="source" v-bind:style="{ width: size + 'px' }">
-                    <div class="heading">Source</div>
-                    <div class="hue">source HSL: hue (H), saturation (S)</div>
-                    <div class="circle" v-bind:style="{ width: size + 'px', height: size + 'px' }">
-                        <canvas ref="wheel" tabindex="0" aria-label="hue circle"
-                            v-bind:width="size" v-bind:height="size"
-                            v-on:pointermove="move" v-on:pointerdown="press" v-on:keydown="key"></canvas>
-                        <div class="marker" v-bind:style="{ left: marker.x + 'px', top: marker.y + 'px', backgroundColor: wheelSource }">
-                            <span class="tag" v-if="locked">locked</span>
+                        <div class="heading">Ramps</div>
+                        <div class="field" v-bind:class="{ invalid: errors.shades }">
+                            <label for="shades">shades</label>
+                            <div class="value"><input id="shades" type="number" min="2" v-model="shades"/></div>
+                            <input class="below" type="range" min="2" max="64" step="1" v-model="shades"
+                                aria-label="shades" v-bind:style="{ '--p': percent(Number(shades), 2, 64) }"/>
+                            <div class="error" v-if="errors.shades">{{ errors.shades }}</div>
+                            <div class="hint" v-else>≥ 2 shades per ramp</div>
                         </div>
-                    </div>
-                    <div class="legend">
-                        <span class="segment">segment border</span>
-                        <span class="shifted">shifted border ({{ hueShift }}°)</span>
-                        <span class="threshold">grey threshold</span>
-                    </div>
-                    <div class="lightness">
-                        <label for="lightness">source HSL: lightness (L)</label>
-                        <span class="mono">{{ Math.round(lightness) }} %</span>
-                    </div>
-                    <input id="lightness" class="lightness-slider" type="range" min="0" max="100" v-model.number="lightness"
-                        v-bind:style="{ background: `linear-gradient(to right, #000000, hsl(${hue}, ${sat * 100}%, 50%), #ffffff)` }"/>
-                </section>
+                        <div class="field" v-bind:class="{ invalid: errors.chromatic }">
+                            <label for="chromatic">chromatic</label>
+                            <div class="value"><input id="chromatic" type="number" min="1" v-model="chromatic"/></div>
+                            <input class="below" type="range" min="1" max="12" step="1" v-model="chromatic"
+                                aria-label="chromatic" v-bind:style="{ '--p': percent(Number(chromatic), 1, 12) }"/>
+                            <div class="error" v-if="errors.chromatic">{{ errors.chromatic }}</div>
+                            <div class="hint" v-else>≥ 1 hue segments</div>
+                        </div>
+                        <div class="field" v-bind:class="{ invalid: errors.threshold }">
+                            <label for="threshold">grey threshold</label>
+                            <div class="value"><input id="threshold" type="number" min="0" step="0.01" v-model="threshold"/></div>
+                            <input class="below" type="range" min="0" max="0.2" step="0.01" v-model="threshold"
+                                aria-label="grey threshold" v-bind:style="{ '--p': percent(greyThreshold, 0, 0.2) }"/>
+                            <div class="error" v-if="errors.threshold">{{ errors.threshold }}</div>
+                            <div class="hint" v-else>OKLCH chroma, 0 … 0.2</div>
+                        </div>
+                        <div class="field" v-bind:class="{ invalid: errors.shift }">
+                            <label for="shift">hue shift</label>
+                            <div class="value"><input id="shift" type="number" min="-180" max="180" v-model="shift"/><span class="unit">°</span></div>
+                            <input class="below" type="range" min="-180" max="180" step="1" v-model="shift"
+                                aria-label="hue shift" v-bind:style="{ '--p': percent(hueShift, -180, 180) }"/>
+                            <div class="error" v-if="errors.shift">{{ errors.shift }}</div>
+                            <div class="hint" v-else>OKLCH hue rotation, −180 … +180</div>
+                        </div>
+                    </section>
 
-                <!--  output column: mapping box and palette box  -->
-                <div class="output">
+                    <!--  palette: the ramps with the selected shade  -->
+                    <section class="palette" v-if="ramps !== null">
+                        <div class="heading">Palette ({{ ramps.length }} ramps × {{ ramps[0].colors.length }} shades)</div>
+                        <div class="ramp" v-for="(ramp, r) in ramps" v-bind:key="r">
+                            <div class="name">{{ ramp.name }} <span class="base mono">{{ ramp.base }}</span></div>
+                            <div class="cells">
+                                <div class="cell" v-for="(color, s) in ramp.colors" v-bind:key="s"
+                                    v-bind:class="{ selected: slot !== null && slot.ramp === r && slot.shade === s }"
+                                    v-bind:style="{ backgroundColor: color }" v-bind:title="`shade ${s}: ${color}`">
+                                    <span class="tag" v-if="slot !== null && slot.ramp === r && slot.shade === s">▲ shade {{ s }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ramp-scale"><span>dark</span><span>light</span></div>
+                    </section>
+                </div>
+
+                <!--  second column: source and ANSI 256 colors  -->
+                <div class="column">
+                    <!--  source: hue circle with marker and legend, and the lightness slider  -->
+                    <section class="source">
+                        <div class="heading">Source</div>
+                        <div class="hue">source HSL: hue (H), saturation (S)</div>
+                        <div class="circle" v-bind:style="{ width: size + 'px', height: size + 'px' }">
+                            <canvas ref="wheel" tabindex="0" aria-label="hue circle"
+                                v-bind:width="size" v-bind:height="size"
+                                v-on:pointermove="move" v-on:pointerdown="press" v-on:keydown="key"></canvas>
+                            <div class="marker" v-bind:style="{ left: marker.x + 'px', top: marker.y + 'px', backgroundColor: wheelSource }">
+                                <span class="tag" v-if="locked">locked</span>
+                            </div>
+                        </div>
+                        <div class="legend">
+                            <span class="segment">segment border</span>
+                            <span class="shifted">shifted border ({{ hueShift }}°)</span>
+                            <span class="threshold">grey threshold</span>
+                        </div>
+                        <div class="lightness">
+                            <label for="lightness">source HSL: lightness (L)</label>
+                            <span class="mono">{{ Math.round(lightness) }} %</span>
+                        </div>
+                        <input id="lightness" class="lightness-slider" type="range" min="0" max="100" v-model.number="lightness"
+                            v-bind:style="{ background: `linear-gradient(to right, #000000, hsl(${hue}, ${sat * 100}%, 50%), #ffffff)` }"/>
+                    </section>
+
+                    <!--  ANSI 256 colors: system colors, greys, and color cube (in the xterm layout)  -->
+                    <section class="ansi">
+                        <div class="head">
+                            <div class="heading">ANSI 256 colors</div>
+                            <div class="toggle">
+                                <button v-for="m in [ 'source', 'target', 'split' ]" v-bind:key="m"
+                                    v-bind:class="{ active: mode === m }" v-on:click="mode = m">{{ m }}</button>
+                            </div>
+                            <div class="hint">showing {{ mode }} colors — hover a cell to load it into the mapping, click it to lock it in the source</div>
+                        </div>
+                        <div class="body">
+                            <div class="basics">
+                                <div>
+                                    <div class="label">system 0–15</div>
+                                    <div class="system">
+                                        <div class="cell" v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index"
+                                            v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                            v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="label">greys 232–255</div>
+                                    <div class="greys">
+                                        <div class="cell" v-for="entry in ansi256.slice(232)" v-bind:key="entry.index"
+                                            v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                            v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="label">color cube 16–231 (block: red, row: green, column: blue)</div>
+                                <div class="cube">
+                                    <div class="block" v-for="r in 6" v-bind:key="r">
+                                        <div class="cell" v-for="entry in ansi256.slice(16 + 36 * (r - 1), 16 + 36 * r)" v-bind:key="entry.index"
+                                            v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                            v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!--  third column: mapping and API call  -->
+                <div class="column">
                     <!--  mapping: source/target pair and OKLCH deltas  -->
                     <section class="mapping">
                         <div class="heading">Mapping</div>
@@ -623,65 +716,13 @@
                         </div>
                     </section>
 
-                    <!--  palette: the ramps with the selected shade  -->
-                    <section class="palette" v-if="ramps !== null">
-                        <div class="heading">Palette ({{ ramps.length }} ramps × {{ ramps[0].colors.length }} shades)</div>
-                        <div class="ramp" v-for="(ramp, r) in ramps" v-bind:key="r">
-                            <div class="name">{{ ramp.name }} <span class="base mono">{{ ramp.base }}</span></div>
-                            <div class="cells">
-                                <div class="cell" v-for="(color, s) in ramp.colors" v-bind:key="s"
-                                    v-bind:class="{ selected: slot !== null && slot.ramp === r && slot.shade === s }"
-                                    v-bind:style="{ backgroundColor: color }" v-bind:title="`shade ${s}: ${color}`">
-                                    <span class="tag" v-if="slot !== null && slot.ramp === r && slot.shade === s">▲ shade {{ s }}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="ramp-scale"><span>dark</span><span>light</span></div>
+                    <!--  API call of the current mapping (in TypeScript notation)  -->
+                    <section class="api">
+                        <div class="heading">API call</div>
+                        <pre class="mono"><span v-for="(token, i) in call" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span><span class="comment"> // → {{ result }}</span></pre>
                     </section>
                 </div>
             </div>
-
-            <!--  ANSI 256 colors: system colors, greys, and color cube (in the xterm layout)  -->
-            <section class="ansi">
-                <div class="head">
-                    <div class="heading">ANSI 256 colors</div>
-                    <div class="toggle">
-                        <button v-for="m in [ 'source', 'target', 'split' ]" v-bind:key="m"
-                            v-bind:class="{ active: mode === m }" v-on:click="mode = m">{{ m }}</button>
-                    </div>
-                    <div class="hint">showing {{ mode }} colors — hover a cell to load it into the mapping above, click it to lock it in the source above</div>
-                </div>
-                <div class="body">
-                    <div class="basics">
-                        <div>
-                            <div class="label">system 0–15</div>
-                            <div class="system">
-                                <div class="cell" v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index"
-                                    v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                    v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="label">greys 232–255</div>
-                            <div class="greys">
-                                <div class="cell" v-for="entry in ansi256.slice(232)" v-bind:key="entry.index"
-                                    v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                    v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="label">color cube 16–231 (block: red, row: green, column: blue)</div>
-                        <div class="cube">
-                            <div class="block" v-for="r in 6" v-bind:key="r">
-                                <div class="cell" v-for="entry in ansi256.slice(16 + 36 * (r - 1), 16 + 36 * r)" v-bind:key="entry.index"
-                                    v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                    v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
         </div>
     <script>
         /*  syntax of a hex color "#RRGGBB" or "#RGB", and of an ANSI color index "0" to "255"  */
@@ -881,6 +922,39 @@
                         threshold: this.greyThreshold,
                         shift:     this.hueShift
                     }
+                },
+
+                /*  the API call of the current mapping, in TypeScript notation: the palette
+                    options, and the source color (an ANSI color index if hovered)  */
+                call () {
+                    const value  = (v) => typeof v === "string" ? JSON.stringify(v) : String(v)
+                    const keys   = Object.keys(this.options)
+                    const width  = Math.max(...keys.map((key) => key.length)) + 1
+                    const source = this.preview !== null ? String(this.preview) : JSON.stringify(this.source)
+
+                    /*  emit the call as tokens, typed for the syntax highlighting  */
+                    const tokens = [
+                        { type: "keyword", text: "import" },
+                        { type: "",        text: " { quantone } " },
+                        { type: "keyword", text: "from" },
+                        { type: "",        text: " " },
+                        { type: "value",   text: "\"quantone\"" },
+                        { type: "",        text: "\nquantone({\n" }
+                    ]
+                    keys.forEach((key, i) => {
+                        tokens.push({ type: "",      text: `    ${(key + ":").padEnd(width)} ` })
+                        tokens.push({ type: "value", text: value(this.options[key]) })
+                        tokens.push({ type: "",      text: (i < keys.length - 1 ? "," : "") + "\n" })
+                    })
+                    tokens.push({ type: "",      text: "}, " })
+                    tokens.push({ type: "value", text: source })
+                    tokens.push({ type: "",      text: ")" })
+                    return tokens
+                },
+
+                /*  the result of the API call: the target color, or the error on invalid parameters  */
+                result () {
+                    return this.target !== null ? JSON.stringify(this.target) : "throws Error (invalid parameters)"
                 },
 
                 /*  the error message per option (empty if valid), as reported by the API  */

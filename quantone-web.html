@@ -442,9 +442,24 @@
                 font-size: 9pt;
             }
             .ansi .body {
+                container-type: inline-size;
                 display: flex;
                 flex-wrap: wrap;
                 gap: 24px 32px;
+            }
+            .ansi .basics {
+                display: flex;
+                flex-direction: column;
+                flex-wrap: wrap;
+                gap: 16px 32px;
+            }
+
+            /*  once the color cube no longer fits beside them (system/greys 236px + gap 32px
+                + cube 1040px), place system colors and greys side by side instead  */
+            @container (max-width: 1307px) {
+                .ansi .basics {
+                    flex-direction: row;
+                }
             }
             .ansi .label {
                 color: #b8b8b8;
@@ -463,7 +478,6 @@
                 display: grid;
                 grid-template-columns: repeat(8, 26px);
                 gap: 4px;
-                margin-bottom: 16px;
             }
             .ansi .system .cell {
                 height: 26px;
@@ -662,18 +676,22 @@
                     <div class="hint">showing {{ mode }} colors — hover a cell to load it into the mapping above</div>
                 </div>
                 <div class="body">
-                    <div>
-                        <div class="label">system 0–15</div>
-                        <div class="system">
-                            <div class="cell" v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index"
-                                v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                    <div class="basics">
+                        <div>
+                            <div class="label">system 0–15</div>
+                            <div class="system">
+                                <div class="cell" v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index"
+                                    v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                    v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                            </div>
                         </div>
-                        <div class="label">greys 232–255</div>
-                        <div class="greys">
-                            <div class="cell" v-for="entry in ansi256.slice(232)" v-bind:key="entry.index"
-                                v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                        <div>
+                            <div class="label">greys 232–255</div>
+                            <div class="greys">
+                                <div class="cell" v-for="entry in ansi256.slice(232)" v-bind:key="entry.index"
+                                    v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                    v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                            </div>
                         </div>
                     </div>
                     <div>

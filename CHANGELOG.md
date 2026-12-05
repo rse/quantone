@@ -2,6 +2,11 @@
 ChangeLog
 =========
 
+0.9.2 (2026-12-05)
+------------------
+
+- IMPROVEMENT [docs, othr]: web page: color pickers for "neutral"/"accent", sliders for "shades"/"chromatic", OKLCH distance placed between input and target, and RGB base color shown per palette ramp
+
 0.9.1 (2026-12-05)
 ------------------
 

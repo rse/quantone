@@ -14,8 +14,8 @@ Quantone
 Abstract
 --------
 
-**Quantone** is a small and fast color quantizer, designed by Dr. Ralf
-S. Engelschall. It maps an arbitrary true color onto a fixed palette
+**Quantone** is a small and fast color quantizer, designed by *Dr. Ralf
+S. Engelschall*. It maps an arbitrary true color onto a fixed palette
 of just a few toned color ramps: one *neutral* ramp and *N* chromatic
 ramps, each with the same number of *shades*. This way, the colors of
 an application, a terminal program, a website, or a diagram can be
@@ -76,8 +76,17 @@ palette options and one or more true colors, which are mapped onto the
 palette one per line:
 
 ```sh
-$ quantone --neutral "#999999" --accent "#336699" --shades 16 --chromatic 2 \
-  "#ff0000" "#00ff00" "#0000ff" "#808080" 196 brightBlue
+$ quantone \
+  --neutral "#999999" \
+  --accent "#336699" \
+  --shades 16 \
+  --chromatic 2 \
+  "#ff0000" \
+  "#00ff00" \
+  "#0000ff" \
+  "#808080" \
+  196 \
+  brightBlue
 ```
 
 Every color, both a source color and a base color option, can be given
@@ -118,20 +127,27 @@ quantone({}, "#ff0000")
 
 /*  map a true color onto a palette of 8 shades of grey,
     blue, red, and green (3 hue segments)  */
-quantone({ neutral: "#888", accent: "#336699", shades: 8, chromatic: 3, threshold: 0.06, shift: -30 }, "#ff8000")
+quantone({
+    neutral: "#888",
+    accent: "#336699",
+    shades: 8,
+    chromatic: 3,
+    threshold: 0.06,
+    shift: -30 
+}, "#ff8000")
 
 /*  map ANSI colors onto the default palette  */
 quantone({}, 208)
 quantone({}, "brightCyan")
 ```
 
-Finally, the page `quantone-web.html` (to be opened after a build) allows
-to interactively explore the mapping. It takes the palette options (with
-color pickers for the neutral and accent color) and a source lightness,
-and selects the source color on a hue circle (with grey in the middle) by
-mouse, where a click locks the selection and the arrow keys nudge it.
-It shows the source and the palette color side by side, their **OKLCH** distance, and all palette ramps with their RGB base colors
-and the selected shade.
+Finally, the page `quantone-web.html` (to be opened after a build) allows to
+interactively explore the mapping. It takes the palette options (with color
+pickers for the neutral and accent color) and a source lightness, and selects
+the source color on a hue circle (with grey in the middle) by mouse, where a
+click locks the selection and the arrow keys nudge it. It shows the source and
+the palette color side by side, their **OKLCH** distance, and all palette ramps
+with their RGB base colors and the selected shade.
 
 The hue circle additionally shows the grey threshold as an inner boundary
 and the divider lines between the hue segments, starting at this boundary,

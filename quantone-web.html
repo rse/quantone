@@ -140,9 +140,6 @@
             .params {
                 padding-bottom: 6px;
             }
-            .params .heading:not(:first-child) {
-                margin-top: 8px;
-            }
             .params .field {
                 display: grid;
                 grid-template-columns: 1fr 110px;
@@ -563,8 +560,6 @@
                             </div>
                             <div class="error" v-if="errors.accent">{{ errors.accent }}</div>
                         </div>
-
-                        <div class="heading">Ramps</div>
                         <div class="field" v-bind:class="{ invalid: errors.shades }">
                             <label for="shades">shades</label>
                             <div class="value"><input id="shades" type="number" min="2" v-model="shades"/></div>

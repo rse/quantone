@@ -157,7 +157,7 @@ segments as dashed lines, starting at this boundary, plus the segment
 borders shifted by the hue shift as solid lines. As all are determined in
 **OKLCH**, they are curved on the **HSL**-based hue circle. Below, a grid shows all 256 ANSI colors in the
 **xterm** layout, as source colors, target colors, or both, where hovering
-a color loads it into the mapping.
+a color loads it into the mapping, and clicking it locks it on the hue circle.
 
 License
 -------

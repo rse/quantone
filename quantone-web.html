@@ -401,7 +401,6 @@
 
             /*  ANSI 256 section: view toggle, system colors, greys, and color cube  */
             .ansi {
-                position: relative;
                 margin-top: 32px;
                 max-width: 1400px;
                 box-sizing: border-box;
@@ -454,9 +453,9 @@
                 gap: 16px 32px;
             }
 
-            /*  once the color cube no longer fits beside them (system/greys 236px + gap 32px
-                + cube 1040px), place system colors and greys side by side instead  */
-            @container (max-width: 1307px) {
+            /*  once the color cube no longer fits beside them (system/greys 229px + gap 32px
+                + cube 1086px), place system colors and greys side by side instead  */
+            @container (max-width: 1346px) {
                 .ansi .basics {
                     flex-direction: row;
                 }
@@ -477,7 +476,7 @@
             .ansi .system {
                 display: grid;
                 grid-template-columns: repeat(8, 26px);
-                gap: 4px;
+                gap: 3px;
             }
             .ansi .system .cell {
                 height: 26px;
@@ -485,46 +484,23 @@
             .ansi .greys {
                 display: grid;
                 grid-template-columns: repeat(8, 26px);
-                gap: 4px;
+                gap: 3px;
             }
             .ansi .greys .cell {
-                height: 19px;
+                height: 26px;
             }
             .ansi .cube {
                 display: flex;
                 flex-wrap: wrap;
-                gap: 16px;
+                gap: 12px;
             }
             .ansi .cube .block {
                 display: grid;
-                grid-template-columns: repeat(6, 25px);
-                gap: 2px;
+                grid-template-columns: repeat(6, 26px);
+                gap: 3px;
             }
             .ansi .cube .cell {
-                height: 25px;
-            }
-            .ansi .tooltip {
-                position: absolute;
-                display: flex;
-                align-items: center;
-                gap: 12px;
-                padding: 10px;
-                background-color: #1e1e1e;
-                border: 1px solid #555555;
-                border-radius: 6px;
-                pointer-events: none;
-                z-index: 2;
-                font-family: "Source Code Pro", monospace;
-                font-size: 9pt;
-            }
-            .ansi .tooltip .swatch {
-                width: 30px;
-                height: 38px;
-                border-radius: 4px;
-            }
-            .ansi .tooltip .sub {
-                color: #a0a0a0;
-                margin-top: 4px;
+                height: 26px;
             }
         </style>
     </head>
@@ -611,7 +587,7 @@
                     </div>
                     <div class="lightness">
                         <label for="lightness">source HSL: lightness (L)</label>
-                        <span class="mono">{{ lightness }} %</span>
+                        <span class="mono">{{ Math.round(lightness) }} %</span>
                     </div>
                     <input id="lightness" class="lightness-slider" type="range" min="0" max="100" v-model.number="lightness"
                         v-bind:style="{ background: `linear-gradient(to right, #000000, hsl(${hue}, ${sat * 100}%, 50%), #ffffff)` }"/>
@@ -666,14 +642,14 @@
             </div>
 
             <!--  ANSI 256 colors: system colors, greys, and color cube (in the xterm layout)  -->
-            <section class="ansi" ref="ansi">
+            <section class="ansi">
                 <div class="head">
                     <div class="heading">ANSI 256 colors</div>
                     <div class="toggle">
                         <button v-for="m in [ 'source', 'target', 'split' ]" v-bind:key="m"
                             v-bind:class="{ active: mode === m }" v-on:click="mode = m">{{ m }}</button>
                     </div>
-                    <div class="hint">showing {{ mode }} colors — hover a cell to load it into the mapping above</div>
+                    <div class="hint">showing {{ mode }} colors — hover a cell to load it into the mapping above, click it to lock it in the source above</div>
                 </div>
                 <div class="body">
                     <div class="basics">
@@ -682,7 +658,7 @@
                             <div class="system">
                                 <div class="cell" v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index"
                                     v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                    v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                                    v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
                             </div>
                         </div>
                         <div>
@@ -690,7 +666,7 @@
                             <div class="greys">
                                 <div class="cell" v-for="entry in ansi256.slice(232)" v-bind:key="entry.index"
                                     v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                    v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                                    v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
                             </div>
                         </div>
                     </div>
@@ -700,18 +676,10 @@
                             <div class="block" v-for="r in 6" v-bind:key="r">
                                 <div class="cell" v-for="entry in ansi256.slice(16 + 36 * (r - 1), 16 + 36 * r)" v-bind:key="entry.index"
                                     v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                    v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                                    v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)"></div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="tooltip" v-if="tip !== null" v-bind:style="{ left: tip.x + 'px', top: tip.y + 'px' }">
-                    <div class="swatch" v-bind:style="{ backgroundColor: tip.entry.source }"></div>
-                    <div>
-                        <div>{{ tip.entry.index }} → {{ tip.entry.target ?? "invalid" }}</div>
-                        <div class="sub">source {{ tip.entry.source }}<template v-if="tip.entry.name"> ({{ tip.entry.name }})</template></div>
-                    </div>
-                    <div class="swatch" v-bind:style="{ backgroundColor: tip.entry.target ?? 'transparent' }"></div>
                 </div>
             </section>
         </div>
@@ -728,6 +696,25 @@
                 return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
             }
             return [ f(0), f(8), f(4) ]
+        }
+
+        /*  convert sRGB channels 0..1 into HSL (hue in degrees, saturation and lightness 0..1)  */
+        const rgbToHSL = ([ r, g, b ]) => {
+            const max = Math.max(r, g, b)
+            const min = Math.min(r, g, b)
+            const l   = (max + min) / 2
+            const d   = max - min
+            if (d === 0)
+                return [ 0, 0, l ]
+            const s = d / (1 - Math.abs(2 * l - 1))
+            let h
+            if (max === r)
+                h = (g - b) / d
+            else if (max === g)
+                h = (b - r) / d + 2
+            else
+                h = (r - g) / d + 4
+            return [ (h * 60 + 360) % 360, s, l ]
         }
 
         /*  format sRGB channels 0..1 as "#rrggbb"  */
@@ -872,8 +859,7 @@
                     sat:       0.89,
                     locked:    false,
                     mode:      "target",
-                    preview:   null,
-                    tip:       null
+                    preview:   null
                 }
             },
             computed: {
@@ -992,7 +978,7 @@
                 /*  the 256 ANSI colors and the palette colors they are mapped onto  */
                 ansi256 () {
                     return ansi256.map((source, index) =>
-                        ({ index, source, name: index < 16 ? ansi16[index][0] : "", target: this.map(index) }))
+                        ({ index, source, target: this.map(index) }))
                 },
 
                 /*  the position of the selection marker on the hue circle  */
@@ -1247,20 +1233,23 @@
                     return { background: `linear-gradient(to bottom, ${entry.source} 50%, ${target} 50%)` }
                 },
 
-                /*  load a hovered ANSI color into the mapping and show its tooltip  */
-                hover (entry, ev) {
-                    const section = this.$refs.ansi.getBoundingClientRect()
-                    const cell    = ev.target.getBoundingClientRect()
+                /*  load a hovered ANSI color into the mapping  */
+                hover (entry) {
                     this.preview = entry.index
-                    this.tip = {
-                        entry,
-                        x: Math.max(8, Math.min(section.width - 240, cell.left - section.left - 170)),
-                        y: cell.bottom - section.top + 8
-                    }
+                },
+
+                /*  lock a clicked ANSI color as the source color of the hue circle
+                    (keeping the hue for a grey, which has none)  */
+                select (entry) {
+                    const [ h, s, l ] = rgbToHSL(hexToRGB(entry.source))
+                    if (s > 0)
+                        this.hue = h
+                    this.sat       = s
+                    this.lightness = l * 100
+                    this.locked    = true
                 },
                 unhover () {
                     this.preview = null
-                    this.tip     = null
                 },
 
                 /*  determine a readable text color for a background color  */

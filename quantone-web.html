@@ -159,11 +159,25 @@
             .params .field .value input::-webkit-inner-spin-button {
                 -webkit-appearance: none;
             }
-            .params .field .value .swatch {
-                width: 14px;
-                height: 14px;
+            .params .field .value input.swatch {
+                flex: none;
+                width: 16px;
+                height: 16px;
+                padding: 0;
                 border-radius: 3px;
                 border: 1px solid rgba(0, 0, 0, 0.35);
+                cursor: pointer;
+            }
+            .params .field .value input.swatch::-webkit-color-swatch-wrapper {
+                padding: 0;
+            }
+            .params .field .value input.swatch::-webkit-color-swatch {
+                border: 0;
+                border-radius: 2px;
+            }
+            .params .field .value input.swatch::-moz-color-swatch {
+                border: 0;
+                border-radius: 2px;
             }
             .params .field .value .unit {
                 color: #f0f0f0;
@@ -257,6 +271,7 @@
                 display: flex;
                 align-items: center;
                 gap: 8px;
+                margin-bottom: 32px;
             }
             .pair .box {
                 flex: 1;
@@ -281,26 +296,31 @@
                 background-color: #363636;
                 color: #ff8a70;
             }
+            .pair .link {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 4px;
+            }
             .pair .arrow {
                 color: #ffffff;
                 font-size: 16pt;
                 font-weight: bold;
             }
-            .deltas {
-                display: flex;
-                gap: 32px;
-                margin: 16px 0 32px 0;
-                font-size: 9pt;
+            .pair .deltas {
+                font-size: 8.5pt;
                 color: #9a9a9a;
+                line-height: 1.3;
+                white-space: nowrap;
             }
-            .deltas .mono {
-                color: #f0f0f0;
-                font-size: 10pt;
-                margin-left: 6px;
-            }
-            .deltas .note {
-                margin-left: auto;
+            .pair .deltas .note {
                 color: #8a8a8a;
+                text-align: center;
+                margin-bottom: 4px;
+            }
+            .pair .deltas .mono {
+                color: #f0f0f0;
+                margin-left: 4px;
             }
             .ramp {
                 margin-bottom: 8px;
@@ -309,6 +329,11 @@
                 color: #b8b8b8;
                 font-size: 9pt;
                 margin-bottom: 4px;
+            }
+            .ramp .name .base {
+                color: #8a8a8a;
+                font-size: 8.5pt;
+                margin-left: 6px;
             }
             .ramp .cells {
                 display: flex;
@@ -493,7 +518,8 @@
                     <div class="field" v-bind:class="{ invalid: errors.neutral }">
                         <label for="neutral">neutral</label>
                         <div class="value">
-                            <span class="swatch" v-bind:style="{ backgroundColor: resolve(neutral) ?? 'transparent' }"></span>
+                            <input class="swatch" type="color" aria-label="neutral color picker"
+                                v-bind:value="picker(neutral)" v-on:input="neutral = $event.target.value"/>
                             <input id="neutral" v-model="neutral"/>
                         </div>
                         <div class="error" v-if="errors.neutral">{{ errors.neutral }}</div>
@@ -501,7 +527,8 @@
                     <div class="field" v-bind:class="{ invalid: errors.accent }">
                         <label for="accent">accent</label>
                         <div class="value">
-                            <span class="swatch" v-bind:style="{ backgroundColor: resolve(accent) ?? 'transparent' }"></span>
+                            <input class="swatch" type="color" aria-label="accent color picker"
+                                v-bind:value="picker(accent)" v-on:input="accent = $event.target.value"/>
                             <input id="accent" v-model="accent"/>
                         </div>
                         <div class="error" v-if="errors.accent">{{ errors.accent }}</div>
@@ -511,12 +538,16 @@
                     <div class="field" v-bind:class="{ invalid: errors.shades }">
                         <label for="shades">shades</label>
                         <div class="value"><input id="shades" type="number" min="2" v-model="shades"/></div>
+                        <input class="below" type="range" min="2" max="64" step="1" v-model="shades"
+                            aria-label="shades" v-bind:style="{ '--p': percent(Number(shades), 2, 64) }"/>
                         <div class="error" v-if="errors.shades">{{ errors.shades }}</div>
                         <div class="hint" v-else>≥ 2 shades per ramp</div>
                     </div>
                     <div class="field" v-bind:class="{ invalid: errors.chromatic }">
                         <label for="chromatic">chromatic</label>
                         <div class="value"><input id="chromatic" type="number" min="1" v-model="chromatic"/></div>
+                        <input class="below" type="range" min="1" max="12" step="1" v-model="chromatic"
+                            aria-label="chromatic" v-bind:style="{ '--p': percent(Number(chromatic), 1, 12) }"/>
                         <div class="error" v-if="errors.chromatic">{{ errors.chromatic }}</div>
                         <div class="hint" v-else>≥ 1 hue segments</div>
                     </div>
@@ -572,7 +603,15 @@
                             <span class="label">INPUT<template v-if="preview !== null"> (ANSI {{ preview }})</template></span>
                             <span class="hex">{{ input }}</span>
                         </div>
-                        <span class="arrow">→</span>
+                        <div class="link">
+                            <span class="arrow">→</span>
+                            <div class="deltas" v-if="deltas !== null">
+                                <div class="note">OKLCH<br/>distance</div>
+                                <div>ΔL:<span class="mono">{{ deltas.l }}</span></div>
+                                <div>ΔC:<span class="mono">{{ deltas.c }}</span></div>
+                                <div>ΔH:<span class="mono">{{ deltas.h }}</span></div>
+                            </div>
+                        </div>
                         <div class="box" v-if="target !== null" v-bind:style="{ backgroundColor: target, color: contrast(target) }">
                             <span class="label">TARGET</span>
                             <span class="hex">{{ target }}</span>
@@ -582,16 +621,10 @@
                             <span>invalid parameters</span>
                         </div>
                     </div>
-                    <div class="deltas" v-if="deltas !== null">
-                        <span>ΔL<span class="mono">{{ deltas.l }}</span></span>
-                        <span>ΔC<span class="mono">{{ deltas.c }}</span></span>
-                        <span>ΔH<span class="mono">{{ deltas.h }}</span></span>
-                        <span class="note">OKLCH distance</span>
-                    </div>
                     <template v-if="ramps !== null">
                         <div class="heading">Palette ({{ ramps.length }} ramps × {{ ramps[0].colors.length }} shades)</div>
                         <div class="ramp" v-for="(ramp, r) in ramps" v-bind:key="r">
-                            <div class="name">{{ ramp.name }}</div>
+                            <div class="name">{{ ramp.name }} <span class="base mono">{{ ramp.base }}</span></div>
                             <div class="cells">
                                 <div class="cell" v-for="(color, s) in ramp.colors" v-bind:key="s"
                                     v-bind:class="{ selected: slot !== null && slot.ramp === r && slot.shade === s }"
@@ -888,20 +921,25 @@
                     const [ al, ac, ah ] = rgbToLCH(hexToRGB(resolveColor(this.accent)))
                     const [ , nc, nh ]   = rgbToLCH(hexToRGB(resolveColor(this.neutral)))
                     return Array.from({ length: 1 + chromatic }, (_, i) => {
+                        let base = formatHex(hexToRGB(resolveColor(this.accent)))
                         let c    = ac
                         let h    = ah
                         let grey = ac < 0.01
                         if (i === 0) {
+                            base = formatHex(hexToRGB(resolveColor(this.neutral)))
                             c    = nc
                             h    = nh
                             grey = nc < 0.01
                         }
-                        else if (i > 1)
-                            [ , c, h ] = rgbToLCH(hexToRGB(formatOKLCH(al, ac, (ah + (i - 1) * 360 / chromatic) % 360)))
+                        else if (i > 1) {
+                            base = formatOKLCH(al, ac, (ah + (i - 1) * 360 / chromatic) % 360)
+                            ;[ , c, h ] = rgbToLCH(hexToRGB(base))
+                        }
                         const from = grey ? 0 : 0.2
                         const to   = grey ? 1 : 0.9
                         return {
                             name:   i === 0 ? "neutral" : `segment ${i}`,
+                            base,
                             colors: Array.from({ length: shades }, (_, s) =>
                                 formatOKLCH(from + ((to - from) * (s / (shades - 1))), c, h))
                         }
@@ -963,9 +1001,10 @@
                     return Number.isFinite(value) ? `${Math.max(0, Math.min(100, (value - min) / (max - min) * 100))}%` : "0%"
                 },
 
-                /*  resolve a parameter color into a hex value (or null)  */
-                resolve (color) {
-                    return resolveColor(color)
+                /*  the value of a color picker: a parameter color as "#rrggbb" (or black if invalid)  */
+                picker (color) {
+                    const hex = resolveColor(color)
+                    return hex !== null ? formatHex(hexToRGB(hex)) : "#000000"
                 },
 
                 /*  render the hue circle: hue along the angle, saturation along the radius  */

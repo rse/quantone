@@ -122,11 +122,12 @@ quantone({}, "brightCyan")
 ```
 
 Finally, the page `quantone-web.html` (to be opened after a build) allows
-to interactively explore the mapping. It takes the palette options and an
-input lightness, and selects the input color on a hue circle (with grey
-in the middle) by mouse, where a click locks the selection and the arrow
-keys nudge it. It shows the input and the palette color side by side,
-their **OKLCH** distance, and all palette ramps with the selected shade.
+to interactively explore the mapping. It takes the palette options (with
+color pickers for the neutral and accent color) and an input lightness,
+and selects the input color on a hue circle (with grey in the middle) by
+mouse, where a click locks the selection and the arrow keys nudge it. It shows the input and the palette color side by side,
+their **OKLCH** distance, and all palette ramps with their RGB base colors
+and the selected shade.
 
 The hue circle additionally shows the grey threshold as an inner boundary
 and the divider lines between the hue segments, starting at this boundary,

@@ -2,6 +2,11 @@
 ChangeLog
 =========
 
+0.9.3 (2026-12-06)
+------------------
+
+- IMPROVEMENT [docs, othr]: web page: improved layout and overall rendering
+
 0.9.2 (2026-12-05)
 ------------------
 

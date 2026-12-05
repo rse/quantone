@@ -101,11 +101,11 @@
 
             /*  main layout: three columns (parameters and palette, source and ANSI 256 colors,
                 mapping and API call), where the second one fits the ANSI color cube of
-                3 x 2 blocks (447px plus padding), the third one moves below the first two
+                3 x 2 blocks (375px plus padding), the third one moves below the first two
                 on smaller screens, and all columns stack on even smaller screens  */
             .main {
                 display: grid;
-                grid-template-columns: 300px 479px 346px;
+                grid-template-columns: 300px 407px 346px;
                 gap: 16px;
                 align-items: start;
             }
@@ -114,18 +114,18 @@
                 flex-direction: column;
                 gap: 16px;
             }
-            @media (max-width: 1260px) {
+            @media (max-width: 1188px) {
                 .main {
-                    grid-template-columns: 300px 479px;
+                    grid-template-columns: 300px 407px;
                 }
                 .main > .column:last-child {
                     grid-column: 1 / -1;
                 }
             }
-            @media (max-width: 890px) {
+            @media (max-width: 818px) {
                 .main {
                     grid-template-columns: 1fr;
-                    max-width: 479px;
+                    max-width: 407px;
                 }
             }
 
@@ -235,7 +235,7 @@
                 border-radius: 50%;
             }
             .source .circle canvas:focus-visible {
-                outline: 2px solid #4a90e2;
+                outline: 2px solid #808080;
                 outline-offset: 4px;
             }
             .source .marker {
@@ -468,33 +468,33 @@
             }
             .ansi .system {
                 display: grid;
-                grid-template-columns: repeat(8, 21px);
+                grid-template-columns: repeat(8, 17px);
                 gap: 3px;
             }
             .ansi .system .cell {
-                height: 21px;
+                height: 17px;
             }
             .ansi .greys {
                 display: grid;
-                grid-template-columns: repeat(8, 21px);
+                grid-template-columns: repeat(8, 17px);
                 gap: 3px;
             }
             .ansi .greys .cell {
-                height: 21px;
+                height: 17px;
             }
             .ansi .cube {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 12px;
-                max-width: 447px;
+                max-width: 375px;
             }
             .ansi .cube .block {
                 display: grid;
-                grid-template-columns: repeat(6, 21px);
+                grid-template-columns: repeat(6, 17px);
                 gap: 3px;
             }
             .ansi .cube .cell {
-                height: 21px;
+                height: 17px;
             }
 
             /*  header: logo on the left, API call flushed right  */
@@ -883,7 +883,7 @@
         const app = Vue.createApp({
             data () {
                 return {
-                    size:      380,
+                    size:      266,
                     neutral:   "#999999",
                     accent:    "#336699",
                     shades:    16,

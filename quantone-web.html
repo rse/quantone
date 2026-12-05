@@ -497,6 +497,41 @@
             .ansi .cube .cell {
                 height: 17px;
             }
+            .ansi .table {
+                border-collapse: separate;
+                border-spacing: 0 3px;
+            }
+            .ansi .table tr {
+                cursor: pointer;
+            }
+            .ansi .table td {
+                padding: 0 6px 0 0;
+            }
+            .ansi .table .name {
+                color: #b8b8b8;
+                font-size: 9pt;
+                padding-right: 16px;
+                white-space: nowrap;
+            }
+            .ansi .table tr.hovered .name {
+                color: #ffffff;
+            }
+            .ansi .table .swatch {
+                width: 120px;
+                padding: 3px 8px;
+                box-sizing: border-box;
+                border-radius: 3px;
+                font-family: "Source Code Pro", monospace;
+                font-size: 9pt;
+            }
+            .ansi .table tr.hovered .swatch {
+                outline: 2.5px solid #ffffff;
+                outline-offset: 1px;
+            }
+            .ansi .table .swatch.invalid {
+                background-color: #2b2b2b;
+                color: #ff8a70;
+            }
 
             /*  header: logo on the left, description flushed right
                 (both within the width of the three main columns)  */
@@ -517,6 +552,7 @@
                 color: #d0d0d0;
                 font-size: 10pt;
                 line-height: 1.45;
+                padding-bottom: 6px;
             }
             .header .about strong {
                 color: #ffffff;
@@ -673,13 +709,26 @@
                     <!--  ANSI 256 colors: system colors, greys, and color cube (in the xterm layout)  -->
                     <section class="ansi">
                         <div class="head">
-                            <div class="heading">ANSI 256 colors</div>
+                            <div class="heading">ANSI 256</div>
                             <div class="toggle">
-                                <button v-for="m in [ 'source', 'target', 'split' ]" v-bind:key="m"
+                                <button v-for="m in [ 'source', 'target', 'split', 'system' ]" v-bind:key="m"
                                     v-bind:class="{ active: mode === m }" v-on:click="mode = m">{{ m }}</button>
                             </div>
                         </div>
-                        <div class="body">
+                        <table class="table" v-if="mode === 'system'">
+                            <tr v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index"
+                                v-bind:class="{ hovered: preview === entry.index }"
+                                v-on:mouseenter="hover(entry)" v-on:mouseleave="unhover" v-on:click="select(entry)">
+                                <td class="name">{{ ansiLabel(entry.index) }}</td>
+                                <td><div class="swatch" v-bind:style="{ backgroundColor: entry.source, color: contrast(entry.source) }">{{ entry.source }}</div></td>
+                                <td>
+                                    <div class="swatch" v-if="entry.target !== null"
+                                        v-bind:style="{ backgroundColor: entry.target, color: contrast(entry.target) }">{{ entry.target }}</div>
+                                    <div class="swatch invalid" v-else>invalid</div>
+                                </td>
+                            </tr>
+                        </table>
+                        <div class="body" v-else>
                             <div class="basics">
                                 <div>
                                     <div class="label">system 0–15</div>
@@ -1088,11 +1137,9 @@
                     return this.preview !== null ? ansi256[this.preview] : this.wheelSource
                 },
 
-                /*  the label of the hovered ANSI color: its index, plus its name for a system color  */
+                /*  the label of the hovered ANSI color (or null)  */
                 previewLabel () {
-                    if (this.preview === null)
-                        return null
-                    return this.preview < 16 ? `ANSI ${this.preview}: ${ansi16[this.preview][0]}` : `ANSI ${this.preview}`
+                    return this.preview !== null ? this.ansiLabel(this.preview) : null
                 },
 
                 /*  the palette color the source color is mapped onto (or null on invalid parameters)  */
@@ -1435,6 +1482,11 @@
                     else if (this.mode === "target")
                         return { backgroundColor: target }
                     return { background: `linear-gradient(to bottom, ${entry.source} 50%, ${target} 50%)` }
+                },
+
+                /*  the label of an ANSI color: its index, plus its name for a system color  */
+                ansiLabel (index) {
+                    return index < 16 ? `ANSI ${index}: ${ansi16[index][0]}` : `ANSI ${index}`
                 },
 
                 /*  load a hovered ANSI color into the mapping  */

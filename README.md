@@ -141,7 +141,8 @@ quantone({}, 208)
 quantone({}, "brightCyan")
 ```
 
-Finally, the page `quantone-web.html` (to be opened after a build) allows to
+Finally, the page `quantone-web.html` (to be opened after a build, or online
+at [rse.github.io/quantone](https://rse.github.io/quantone/)) allows to
 interactively explore the mapping. It takes the palette options (with color
 pickers for the neutral and accent color) and a source **HSL** lightness, and
 selects the source **HSL** hue and saturation on a hue circle (with grey in the

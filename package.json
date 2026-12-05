@@ -32,7 +32,8 @@
         "eslint-plugin-import":             "2.32.0",
         "typescript":                       "6.0.3",
         "vite":                             "8.4.1",
-        "rimraf":                           "6.1.4"
+        "rimraf":                           "6.1.4",
+        "shx":                              "0.4.0"
     },
     "upd": [
         "!eslint",

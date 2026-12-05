@@ -309,7 +309,7 @@
             }
             .pair .box {
                 flex: 1;
-                height: 130px;
+                height: 110px;
                 border-radius: 10px;
                 padding: 16px 14px;
                 box-sizing: border-box;
@@ -407,21 +407,26 @@
                 font-size: 8.5pt;
             }
 
-            /*  ANSI 256 section: view toggle, system colors, greys, and color cube  */
-            .ansi .head {
+            /*  ANSI 256 section: view toggle (shared with the call sections),
+                system colors, greys, and color cube  */
+            .ansi .head, .api .head {
                 display: flex;
                 align-items: center;
                 flex-wrap: wrap;
                 gap: 16px 24px;
                 margin-bottom: 24px;
             }
-            .ansi .head .heading {
+            .api .head {
+                margin-bottom: 16px;
+            }
+            .ansi .head .heading, .api .head .heading {
                 margin: 0;
             }
-            .ansi .toggle {
+            .ansi .toggle, .api .toggle {
                 display: flex;
+                margin-left: auto;
             }
-            .ansi .toggle button {
+            .ansi .toggle button, .api .toggle button {
                 color: #ffffff;
                 background-color: #444444;
                 border: 0;
@@ -430,13 +435,13 @@
                 font-size: 9.5pt;
                 cursor: pointer;
             }
-            .ansi .toggle button:first-child {
+            .ansi .toggle button:first-child, .api .toggle button:first-child {
                 border-radius: 5px 0 0 5px;
             }
-            .ansi .toggle button:last-child {
+            .ansi .toggle button:last-child, .api .toggle button:last-child {
                 border-radius: 0 5px 5px 0;
             }
-            .ansi .toggle button.active {
+            .ansi .toggle button.active, .api .toggle button.active {
                 background-color: #4a90e2;
             }
             .ansi .body {
@@ -523,9 +528,11 @@
             .api .value {
                 color: #d8a874;
             }
-            .api pre.css {
+            .api pre.output {
                 margin-top: 8px;
-                max-height: 192px;
+                padding-top: 8px;
+                border-top: 1px solid #808080;
+                max-height: 173px;
                 overflow-y: auto;
             }
         </style>
@@ -717,17 +724,32 @@
                         </div>
                     </section>
 
-                    <!--  API call of the current mapping (in TypeScript notation)  -->
+                    <!--  call of the current mapping (as API call in TypeScript notation, or as CLI call)  -->
                     <section class="api">
-                        <div class="heading">API call (color mapping)</div>
-                        <pre class="mono"><span v-for="(token, i) in call" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span><span class="comment"> // → {{ result }}</span></pre>
+                        <div class="head">
+                            <div class="heading">Color mapping</div>
+                            <div class="toggle">
+                                <button v-for="t in [ 'API', 'CLI' ]" v-bind:key="t"
+                                    v-bind:class="{ active: mapTab === t }" v-on:click="mapTab = t">{{ t }} call</button>
+                            </div>
+                        </div>
+                        <pre class="mono" v-if="mapTab === 'API'"><span v-for="(token, i) in call" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span></pre>
+                        <pre class="mono" v-else><span v-for="(token, i) in mappingCli" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span></pre>
+                        <pre class="mono output">{{ mapTab === "API" ? result : (target ?? "quantone: ERROR: invalid parameters") }}</pre>
                     </section>
 
-                    <!--  API call of the current color scheme (in TypeScript notation)  -->
+                    <!--  call of the current color scheme (as API call in TypeScript notation, or as CLI call)  -->
                     <section class="api">
-                        <div class="heading">API call (color scheme)</div>
-                        <pre class="mono"><span v-for="(token, i) in schemeCall" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span><span class="comment"> // ↓<template v-if="scheme === null"> throws Error (invalid parameters)</template></span></pre>
-                        <pre class="mono css" v-if="scheme !== null">{{ scheme.trimEnd() }}</pre>
+                        <div class="head">
+                            <div class="heading">Color scheme</div>
+                            <div class="toggle">
+                                <button v-for="t in [ 'API', 'CLI' ]" v-bind:key="t"
+                                    v-bind:class="{ active: schemeTab === t }" v-on:click="schemeTab = t">{{ t }} call</button>
+                            </div>
+                        </div>
+                        <pre class="mono" v-if="schemeTab === 'API'"><span v-for="(token, i) in schemeCall" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span></pre>
+                        <pre class="mono" v-else><span v-for="(token, i) in schemeCli" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span></pre>
+                        <pre class="mono output">{{ scheme !== null ? scheme.trimEnd() : schemeTab === "API" ? "throws Error (invalid parameters)" : "quantone: ERROR: invalid parameters" }}</pre>
                     </section>
                 </div>
             </div>
@@ -904,6 +926,8 @@
                     threshold: 0.04,
                     shift:     22,
                     prefix:    "quantone",
+                    mapTab:    "API",
+                    schemeTab: "CLI",
                     lightness: 50,
                     hue:       88,
                     sat:       0.89,
@@ -989,6 +1013,15 @@
                     tokens.push({ type: "value", text: JSON.stringify(this.prefix.trim()) })
                     tokens.push({ type: "",      text: ")" })
                     return tokens
+                },
+
+                /*  the CLI calls of the current mapping and color scheme, in shell notation  */
+                mappingCli () {
+                    return this.cliCall(Object.entries(this.options), this.preview !== null ? this.preview : this.source)
+                },
+                schemeCli () {
+                    const { neutral, accent, shades, chromatic } = this.options
+                    return this.cliCall(Object.entries({ neutral, accent, shades, chromatic, scheme: this.prefix.trim() }))
                 },
 
                 /*  the result of the color scheme API call (or null on invalid parameters)  */
@@ -1138,6 +1171,23 @@
                     catch {
                         return null
                     }
+                },
+
+                /*  a CLI call in shell notation, as tokens typed for the syntax highlighting:
+                    one line per option (with aligned values) and an optional color argument  */
+                cliCall (options, color) {
+                    const value = (v) => typeof v === "string" ? JSON.stringify(v) : String(v)
+                    const width = Math.max(...options.map(([ key ]) => key.length)) + 2
+                    const lines = options.map(([ key, v ]) => [
+                        { type: "",      text: `    ${("--" + key).padEnd(width)} ` },
+                        { type: "value", text: value(v) }
+                    ])
+                    if (color !== undefined)
+                        lines.push([ { type: "", text: "    " }, { type: "value", text: value(color) } ])
+                    const tokens = [ { type: "comment", text: "$ " }, { type: "keyword", text: "quantone" } ]
+                    for (const line of lines)
+                        tokens.push({ type: "", text: " \\\n" }, ...line)
+                    return tokens
                 },
 
                 /*  a value as percentage of a range (for the slider progress fill)  */

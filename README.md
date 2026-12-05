@@ -182,9 +182,10 @@ middle) by mouse, where a
 click locks the selection and the arrow keys nudge it. It shows the source and
 the palette color side by side, their **OKLCH** distance, and all palette ramps
 with their RGB base colors and the selected shade. Below the mapping, it shows
-the corresponding `quantone()` API call of the current mapping and its result,
-and below that, the `colorscheme()` API call of the current palette (with a
-configurable prefix) and its resulting CSS custom properties.
+the corresponding `quantone()` call of the current mapping and its result,
+and below that, the `colorscheme()` call of the current palette (with a
+configurable prefix) and its resulting CSS custom properties, each switchable
+between the API call and the equivalent CLI call.
 
 The hue circle additionally shows, as white lines, the grey
 threshold as a dotted inner boundary, the divider lines between the hue

@@ -2,6 +2,11 @@
 ChangeLog
 =========
 
+0.9.4 (2026-12-06)
+------------------
+
+- IMPROVEMENT [othr]: web page: GitHub logo icon in header, linking to the GitHub repository
+
 0.9.3 (2026-12-06)
 ------------------
 

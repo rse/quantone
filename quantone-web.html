@@ -99,7 +99,7 @@
                 outline-offset: 4px;
             }
 
-            /*  main layout: parameters, input, and mapping columns  */
+            /*  main layout: parameters, source, and mapping columns  */
             .main {
                 display: grid;
                 grid-template-columns: 300px auto minmax(420px, 1fr);
@@ -114,11 +114,21 @@
                 }
             }
 
+            /*  dark boxes of all sections  */
+            .params, .source, .mapping, .palette, .ansi {
+                background-color: #323232;
+                border-radius: 10px;
+                padding: 24px 20px;
+            }
+            .output {
+                display: flex;
+                flex-direction: column;
+                gap: 32px;
+            }
+
             /*  parameters column  */
             .params {
-                background-color: #363636;
-                border-radius: 10px;
-                padding: 24px 20px 8px 20px;
+                padding-bottom: 8px;
             }
             .params .heading:not(:first-child) {
                 margin-top: 8px;
@@ -203,21 +213,21 @@
                 border-color: #ff8a70;
             }
 
-            /*  input column: hue circle with marker, legend, and lightness slider  */
-            .input .circle {
+            /*  source column: hue circle with marker, legend, and lightness slider  */
+            .source .circle {
                 position: relative;
                 cursor: crosshair;
                 touch-action: none;
             }
-            .input .circle canvas {
+            .source .circle canvas {
                 display: block;
                 border-radius: 50%;
             }
-            .input .circle canvas:focus-visible {
+            .source .circle canvas:focus-visible {
                 outline: 2px solid #4a90e2;
                 outline-offset: 4px;
             }
-            .input .marker {
+            .source .marker {
                 position: absolute;
                 width: 14px;
                 height: 14px;
@@ -227,7 +237,7 @@
                 transform: translate(-50%, -50%);
                 pointer-events: none;
             }
-            .input .marker .tag {
+            .source .marker .tag {
                 position: absolute;
                 left: 16px;
                 top: -20px;
@@ -235,7 +245,7 @@
                 font-size: 8.5pt;
                 text-shadow: 0 0 3px #000000;
             }
-            .input .legend {
+            .source .legend {
                 display: flex;
                 flex-wrap: wrap;
                 gap: 8px 16px;
@@ -243,7 +253,7 @@
                 color: #c8c8c8;
                 font-size: 9pt;
             }
-            .input .legend span::before {
+            .source .legend span::before {
                 content: "";
                 display: inline-block;
                 width: 18px;
@@ -251,27 +261,26 @@
                 vertical-align: middle;
                 border-top: 2.5px solid #ffffff;
             }
-            .input .legend .shifted::before {
+            .source .legend .shifted::before {
                 border-top-color: #ff9040;
             }
-            .input .legend .threshold::before {
+            .source .legend .threshold::before {
                 border-top-style: dotted;
             }
-            .input .lightness {
+            .source .lightness {
                 display: flex;
                 justify-content: space-between;
                 color: #d0d0d0;
             }
-            .input .lightness-slider {
+            .source .lightness-slider {
                 height: 8px;
             }
 
-            /*  mapping column: input/target pair, deltas, and palette ramps  */
+            /*  mapping column: source/target pair, deltas, and palette ramps  */
             .pair {
                 display: flex;
                 align-items: center;
                 gap: 8px;
-                margin-bottom: 32px;
             }
             .pair .box {
                 flex: 1;
@@ -293,7 +302,7 @@
                 font-size: 15pt;
             }
             .pair .box.invalid {
-                background-color: #363636;
+                background-color: #2b2b2b;
                 color: #ff8a70;
             }
             .pair .link {
@@ -378,9 +387,6 @@
                 margin-top: 32px;
                 max-width: 1400px;
                 box-sizing: border-box;
-                background-color: #323232;
-                border-radius: 10px;
-                padding: 24px 20px;
             }
             .ansi .head {
                 display: flex;
@@ -507,7 +513,7 @@
         <div id="app">
             <h1>Quantone</h1>
             <p class="intro">
-                Quantize true colors onto a toned palette. Pick an input color on the hue circle
+                Quantize true colors onto a toned palette. Pick a source color on the hue circle
                 (click to lock, arrow keys to nudge) and see the palette color it maps onto.
             </p>
 
@@ -571,14 +577,14 @@
                     </div>
                 </section>
 
-                <!--  input: hue circle with marker and legend, and the lightness slider  -->
-                <section class="input" v-bind:style="{ width: size + 'px' }">
-                    <div class="heading">Input</div>
+                <!--  source: hue circle with marker and legend, and the lightness slider  -->
+                <section class="source" v-bind:style="{ width: size + 'px' }">
+                    <div class="heading">Source</div>
                     <div class="circle" v-bind:style="{ width: size + 'px', height: size + 'px' }">
                         <canvas ref="wheel" tabindex="0" aria-label="hue circle"
                             v-bind:width="size" v-bind:height="size"
                             v-on:pointermove="move" v-on:pointerdown="press" v-on:keydown="key"></canvas>
-                        <div class="marker" v-bind:style="{ left: marker.x + 'px', top: marker.y + 'px', backgroundColor: wheelInput }">
+                        <div class="marker" v-bind:style="{ left: marker.x + 'px', top: marker.y + 'px', backgroundColor: wheelSource }">
                             <span class="tag" v-if="locked">locked</span>
                         </div>
                     </div>
@@ -588,40 +594,45 @@
                         <span class="threshold">grey threshold</span>
                     </div>
                     <div class="lightness">
-                        <label for="lightness">input lightness</label>
+                        <label for="lightness">source lightness</label>
                         <span class="mono">{{ lightness }} %</span>
                     </div>
                     <input id="lightness" class="lightness-slider" type="range" min="0" max="100" v-model.number="lightness"
                         v-bind:style="{ background: `linear-gradient(to right, #000000, hsl(${hue}, ${sat * 100}%, 50%), #ffffff)` }"/>
                 </section>
 
-                <!--  mapping: input/target pair, OKLCH deltas, and the palette ramps  -->
-                <section class="mapping">
-                    <div class="heading">Mapping</div>
-                    <div class="pair">
-                        <div class="box" v-bind:style="{ backgroundColor: input, color: contrast(input) }">
-                            <span class="label">INPUT<template v-if="preview !== null"> (ANSI {{ preview }})</template></span>
-                            <span class="hex">{{ input }}</span>
-                        </div>
-                        <div class="link">
-                            <span class="arrow">→</span>
-                            <div class="deltas" v-if="deltas !== null">
-                                <div class="note">OKLCH<br/>distance</div>
-                                <div>ΔL:<span class="mono">{{ deltas.l }}</span></div>
-                                <div>ΔC:<span class="mono">{{ deltas.c }}</span></div>
-                                <div>ΔH:<span class="mono">{{ deltas.h }}</span></div>
+                <!--  output column: mapping box and palette box  -->
+                <div class="output">
+                    <!--  mapping: source/target pair and OKLCH deltas  -->
+                    <section class="mapping">
+                        <div class="heading">Mapping</div>
+                        <div class="pair">
+                            <div class="box" v-bind:style="{ backgroundColor: source, color: contrast(source) }">
+                                <span class="label">SOURCE<template v-if="preview !== null"> (ANSI {{ preview }})</template></span>
+                                <span class="hex">{{ source }}</span>
+                            </div>
+                            <div class="link">
+                                <span class="arrow">→</span>
+                                <div class="deltas" v-if="deltas !== null">
+                                    <div class="note">OKLCH<br/>distance</div>
+                                    <div>ΔL:<span class="mono">{{ deltas.l }}</span></div>
+                                    <div>ΔC:<span class="mono">{{ deltas.c }}</span></div>
+                                    <div>ΔH:<span class="mono">{{ deltas.h }}</span></div>
+                                </div>
+                            </div>
+                            <div class="box" v-if="target !== null" v-bind:style="{ backgroundColor: target, color: contrast(target) }">
+                                <span class="label">TARGET</span>
+                                <span class="hex">{{ target }}</span>
+                            </div>
+                            <div class="box invalid" v-else>
+                                <span class="label">TARGET</span>
+                                <span>invalid parameters</span>
                             </div>
                         </div>
-                        <div class="box" v-if="target !== null" v-bind:style="{ backgroundColor: target, color: contrast(target) }">
-                            <span class="label">TARGET</span>
-                            <span class="hex">{{ target }}</span>
-                        </div>
-                        <div class="box invalid" v-else>
-                            <span class="label">TARGET</span>
-                            <span>invalid parameters</span>
-                        </div>
-                    </div>
-                    <template v-if="ramps !== null">
+                    </section>
+
+                    <!--  palette: the ramps with the selected shade  -->
+                    <section class="palette" v-if="ramps !== null">
                         <div class="heading">Palette ({{ ramps.length }} ramps × {{ ramps[0].colors.length }} shades)</div>
                         <div class="ramp" v-for="(ramp, r) in ramps" v-bind:key="r">
                             <div class="name">{{ ramp.name }} <span class="base mono">{{ ramp.base }}</span></div>
@@ -634,8 +645,8 @@
                             </div>
                         </div>
                         <div class="ramp-scale"><span>dark</span><span>light</span></div>
-                    </template>
-                </section>
+                    </section>
+                </div>
             </div>
 
             <!--  ANSI 256 colors: system colors, greys, and color cube (in the xterm layout)  -->
@@ -643,7 +654,7 @@
                 <div class="head">
                     <div class="heading">ANSI 256 colors</div>
                     <div class="toggle">
-                        <button v-for="m in [ 'input', 'target', 'split' ]" v-bind:key="m"
+                        <button v-for="m in [ 'source', 'target', 'split' ]" v-bind:key="m"
                             v-bind:class="{ active: mode === m }" v-on:click="mode = m">{{ m }}</button>
                     </div>
                     <div class="hint">showing {{ mode }} colors — hover a cell to load it into the mapping above</div>
@@ -677,10 +688,10 @@
                     </div>
                 </div>
                 <div class="tooltip" v-if="tip !== null" v-bind:style="{ left: tip.x + 'px', top: tip.y + 'px' }">
-                    <div class="swatch" v-bind:style="{ backgroundColor: tip.entry.input }"></div>
+                    <div class="swatch" v-bind:style="{ backgroundColor: tip.entry.source }"></div>
                     <div>
                         <div>{{ tip.entry.index }} → {{ tip.entry.target ?? "invalid" }}</div>
-                        <div class="sub">input {{ tip.entry.input }}<template v-if="tip.entry.name"> ({{ tip.entry.name }})</template></div>
+                        <div class="sub">source {{ tip.entry.source }}<template v-if="tip.entry.name"> ({{ tip.entry.name }})</template></div>
                     </div>
                     <div class="swatch" v-bind:style="{ backgroundColor: tip.entry.target ?? 'transparent' }"></div>
                 </div>
@@ -883,32 +894,32 @@
                     return errors
                 },
 
-                /*  the input color at the selected position of the hue circle  */
-                wheelInput () {
+                /*  the source color at the selected position of the hue circle  */
+                wheelSource () {
                     return formatHex(hslToRGB(this.hue, this.sat, this.lightness / 100))
                 },
 
-                /*  the input color of the mapping: the hovered ANSI color, or the one of the hue circle  */
-                input () {
-                    return this.preview !== null ? ansi256[this.preview] : this.wheelInput
+                /*  the source color of the mapping: the hovered ANSI color, or the one of the hue circle  */
+                source () {
+                    return this.preview !== null ? ansi256[this.preview] : this.wheelSource
                 },
 
-                /*  the palette color the input color is mapped onto (or null on invalid parameters)  */
+                /*  the palette color the source color is mapped onto (or null on invalid parameters)  */
                 target () {
-                    return this.map(this.preview !== null ? this.preview : this.input)
+                    return this.map(this.preview !== null ? this.preview : this.source)
                 },
 
-                /*  the OKLCH distance between the input and the target color  */
+                /*  the OKLCH distance between the source and the target color  */
                 deltas () {
                     if (this.target === null)
                         return null
-                    const [ iL, iC, iH ] = rgbToLCH(hexToRGB(this.input))
+                    const [ sL, sC, sH ] = rgbToLCH(hexToRGB(this.source))
                     const [ tL, tC, tH ] = rgbToLCH(hexToRGB(this.target))
                     const sign = (v, d) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d)
                     return {
-                        l: sign(tL - iL, 2),
-                        c: sign(tC - iC, 2),
-                        h: iC < 0.02 || tC < 0.02 ? "–" : sign(hueDiff(tH, iH), 0) + "°"
+                        l: sign(tL - sL, 2),
+                        c: sign(tC - sC, 2),
+                        h: sC < 0.02 || tC < 0.02 ? "–" : sign(hueDiff(tH, sH), 0) + "°"
                     }
                 },
 
@@ -962,8 +973,8 @@
 
                 /*  the 256 ANSI colors and the palette colors they are mapped onto  */
                 ansi256 () {
-                    return ansi256.map((input, index) =>
-                        ({ index, input, name: index < 16 ? ansi16[index][0] : "", target: this.map(index) }))
+                    return ansi256.map((source, index) =>
+                        ({ index, source, name: index < 16 ? ansi16[index][0] : "", target: this.map(index) }))
                 },
 
                 /*  the position of the selection marker on the hue circle  */
@@ -1170,7 +1181,7 @@
                     }
                 },
 
-                /*  select the input color at a pointer position (clamped to the circle)  */
+                /*  select the source color at a pointer position (clamped to the circle)  */
                 pick (ev) {
                     const radius = this.size / 2
                     const dx     = ev.offsetX - radius
@@ -1219,11 +1230,11 @@
                 /*  the style of an ANSI color cell in the current view mode  */
                 cellStyle (entry) {
                     const target = entry.target ?? "transparent"
-                    if (this.mode === "input")
-                        return { backgroundColor: entry.input }
+                    if (this.mode === "source")
+                        return { backgroundColor: entry.source }
                     else if (this.mode === "target")
                         return { backgroundColor: target }
-                    return { background: `linear-gradient(to bottom, ${entry.input} 50%, ${target} 50%)` }
+                    return { background: `linear-gradient(to bottom, ${entry.source} 50%, ${target} 50%)` }
                 },
 
                 /*  load a hovered ANSI color into the mapping and show its tooltip  */

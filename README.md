@@ -37,21 +37,21 @@ reduced to an unobtrusive and uniform color scheme.
    gamut allows), like the complement transposition of **MRCS**.
 
 3. *Ramp Selection*:
-   An input color with an **OKLCH** chroma below the grey *threshold*
+   A source color with an **OKLCH** chroma below the grey *threshold*
    (default: 0.04) counts as (almost) achromatic and maps onto the
-   neutral ramp. Every other input color maps onto the ramp of the
+   neutral ramp. Every other source color maps onto the ramp of the
    segment its hue falls into, after its **OKLCH** hue was rotated by the
-   *shift* (default: 22 degrees), which shifts the tones of all input
+   *shift* (default: 22 degrees), which shifts the tones of all source
    colors without changing their lightness and chroma.
 
 4. *Shade Selection*:
-   The **OKLCH** lightness 0%...100% of the input color is rescaled onto
+   The **OKLCH** lightness 0%...100% of the source color is rescaled onto
    the lightness range of the selected ramp and rounded to the nearest
    of its K shades. This way, all shades are used and the lightness
-   order of the input colors is preserved.
+   order of the source colors is preserved.
 
 5. *Lazy Calculation*:
-   Only the palette color an input color maps onto is calculated, on its
+   Only the palette color a source color maps onto is calculated, on its
    first use only, and the derived values of the last palette options
    are memoized. Additionally, the 256 most recently used mappings are
    cached with an O(1) lookup. Mapping many colors with the same options
@@ -76,7 +76,7 @@ $ quantone --neutral "#999999" --accent "#336699" --shades 16 --chromatic 2 \
   "#ff0000" "#00ff00" "#0000ff" "#808080" 196 brightBlue
 ```
 
-Every color, both an input color and a base color option, can be given
+Every color, both a source color and a base color option, can be given
 in the hex notation `#RRGGBB` or `#RGB`, as an ANSI color index `0`-`255`,
 or as an ANSI color name. An ANSI color is first mapped onto its canonical
 RGB value of **xterm**: the indices `0`-`15` onto the 16 system colors,
@@ -97,7 +97,7 @@ for the number of shades per ramp (minimum: 2, default: 16),
 (minimum: 1, default: 2), `-t`|`--threshold <chroma>` for the
 **OKLCH** chroma below which a color maps onto the neutral ramp
 (minimum: 0, default: 0.04), and `-S`|`--shift <degrees>` for the
-**OKLCH** hue rotation of the input colors (range: -180...180, default: 22).
+**OKLCH** hue rotation of the source colors (range: -180...180, default: 22).
 
 Alternatively, **Quantone** can be used programmatically via its
 TypeScript/JavaScript API, which provides the single function
@@ -123,10 +123,10 @@ quantone({}, "brightCyan")
 
 Finally, the page `quantone-web.html` (to be opened after a build) allows
 to interactively explore the mapping. It takes the palette options (with
-color pickers for the neutral and accent color) and an input lightness,
-and selects the input color on a hue circle (with grey in the middle) by
-mouse, where a click locks the selection and the arrow keys nudge it. It shows the input and the palette color side by side,
-their **OKLCH** distance, and all palette ramps with their RGB base colors
+color pickers for the neutral and accent color) and a source lightness,
+and selects the source color on a hue circle (with grey in the middle) by
+mouse, where a click locks the selection and the arrow keys nudge it.
+It shows the source and the palette color side by side, their **OKLCH** distance, and all palette ramps with their RGB base colors
 and the selected shade.
 
 The hue circle additionally shows the grey threshold as an inner boundary
@@ -134,7 +134,7 @@ and the divider lines between the hue segments, starting at this boundary,
 plus, for a non-zero hue shift, the shifted segment borders as orange
 divider lines. As all are determined in **OKLCH**, they are curved on the
 **HSL**-based hue circle. Below, a grid shows all 256 ANSI colors in the
-**xterm** layout, as input colors, target colors, or both, where hovering
+**xterm** layout, as source colors, target colors, or both, where hovering
 a color loads it into the mapping.
 
 License

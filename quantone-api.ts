@@ -32,9 +32,9 @@ export type QuantoneOptions = {
     accent?:    QuantoneColor,  /*  base color of the chromatic ramps  (default: "#336699")  */
     shades?:    number,         /*  number of shades per ramp, >= 2    (default: 16)         */
     chromatic?: number,         /*  number of hue segments, >= 1       (default: 2)          */
-    threshold?: number,         /*  OKLCH chroma below which an input color maps onto
+    threshold?: number,         /*  OKLCH chroma below which a source color maps onto
                                     the neutral ramp, >= 0             (default: 0.04)       */
-    shift?:     number          /*  OKLCH hue rotation of an input color,
+    shift?:     number          /*  OKLCH hue rotation of a source color,
                                     in degrees, -180..180              (default: 22)         */
 }
 
@@ -204,7 +204,7 @@ const formatOKLCH = (l: number, c: number, h: number) => {
     return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)
 }
 
-/*  cache of the most recently used mappings: a Map from the input color to its
+/*  cache of the most recently used mappings: a Map from the source color to its
     slot for the O(1) lookup, and a doubly-linked list of the slots (over typed
     arrays) for the O(1) LRU ordering, which avoids any Map mutation on a hit  */
 class MappingCache {
@@ -368,12 +368,12 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
     if (result !== undefined)
         return result
 
-    /*  convert the input color into OKLCH  */
-    parseColor(color, "input")
+    /*  convert the source color into OKLCH  */
+    parseColor(color, "source")
     rgbToOKLCH()
 
-    /*  select the ramp: an input with a chroma below the grey threshold maps onto
-        the neutral ramp, every other input (with its hue rotated by the shift) onto the
+    /*  select the ramp: a source with a chroma below the grey threshold maps onto
+        the neutral ramp, every other source (with its hue rotated by the shift) onto the
         chromatic segment whose center hue (the accent hue rotated by multiples of the
         segment width) is nearest  */
     let index = 0
@@ -382,7 +382,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
         index = 1 + (Math.round((d < 0 ? d + 360 : d) / p.width) % p.chromatic)
     }
 
-    /*  select the shade: the input lightness 0..1 rescaled onto the
+    /*  select the shade: the source lightness 0..1 rescaled onto the
         lightness range of the ramp and rounded to its nearest step  */
     const shade = Math.round(Math.max(0, Math.min(1, L)) * (p.shades - 1))
 

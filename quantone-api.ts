@@ -45,6 +45,7 @@ const defaultShades    = 16
 const defaultChromatic = 2
 const defaultThreshold = 0.04
 const defaultShift     = 22
+const defaultPrefix    = "quantone"
 
 /*  ramp generation constants (as in @rse/mrcs)  */
 const greyChroma    = 0.01  /*  OKLCH chroma below which a base color counts as plain grey  */
@@ -62,6 +63,9 @@ const hexPattern = /^#(?:[0-9a-fA-F]{3}){1,2}$/
 
 /*  syntax of an ANSI color index "0" to "255" (as decimal string)  */
 const indexPattern = /^(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$/
+
+/*  syntax of a CSS custom property name prefix (possibly empty)  */
+const prefixPattern = /^[a-zA-Z0-9_-]*$/
 
 /*  the 16 ANSI system colors 0-15 (with the canonical default values of xterm)  */
 const systemColors = [
@@ -398,5 +402,37 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
     /*  remember the mapping in O(1)  */
     p.cache.set(color, result)
     return result
+}
+
+/*  render the palette of the options as CSS custom properties of a ":root" block
+    (as in @rse/mrcs), named "--<prefix>-neutral-<M>" and "--<prefix>-accent<N>-<M>"  */
+export function colorscheme (options: Pick<QuantoneOptions, "neutral" | "accent" | "shades" | "chromatic">, prefix: string = defaultPrefix): string {
+    if (!prefixPattern.test(prefix))
+        throw new Error(`invalid prefix "${prefix}" (expected characters "a-z", "A-Z", "0-9", "_", or "-")`)
+    const p = derivePalette(
+        options.neutral   ?? defaultNeutral,
+        options.accent    ?? defaultAccent,
+        options.shades    ?? defaultShades,
+        options.chromatic ?? defaultChromatic,
+        defaultThreshold, defaultShift)
+
+    /*  determine all colors, ramp by ramp, with the shades from dark to light  */
+    const head = prefix !== "" ? `--${prefix}-` : "--"
+    const vars: [ string, string ][] = []
+    for (let index = 0; index <= p.chromatic; index++) {
+        const ramp = deriveRamp(p, index)
+        const name = index === 0 ? "neutral" : `accent${index}`
+        for (let shade = 0; shade < p.shades; shade++) {
+            const l = ramp.from + ((ramp.to - ramp.from) * (shade / (p.shades - 1)))
+            vars.push([ `${head}${name}-${shade + 1}:`, formatOKLCH(l, ramp.c, ramp.h) ])
+        }
+    }
+
+    /*  emit all colors, with the names padded to vertically align the values  */
+    const width = Math.max(...vars.map(([ name ]) => name.length))
+    let css = ":root {\n"
+    for (const [ name, color ] of vars)
+        css += `    ${name.padEnd(width)} ${color};\n`
+    return css + "}\n"
 }
 

@@ -5,6 +5,7 @@ ChangeLog
 0.9.3 (2026-12-06)
 ------------------
 
+- FEATURE [code, docs]: new API function "colorscheme()", CLI option "--scheme", and web page panel to render the palette as CSS custom properties (like MRCS)
 - IMPROVEMENT [docs, othr]: web page: improved layout and overall rendering
 
 0.9.2 (2026-12-05)

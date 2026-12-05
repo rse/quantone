@@ -100,7 +100,7 @@
             }
 
             /*  main layout: three columns (parameters and palette, source and ANSI 256 colors,
-                mapping and API call), where the second one fits the ANSI color cube of
+                mapping and API calls), where the second one fits the ANSI color cube of
                 3 x 2 blocks (375px plus padding), the third one moves below the first two
                 on smaller screens, and all columns stack on even smaller screens  */
             .main {
@@ -523,6 +523,11 @@
             .api .value {
                 color: #d8a874;
             }
+            .api pre.css {
+                margin-top: 8px;
+                max-height: 192px;
+                overflow-y: auto;
+            }
         </style>
     </head>
     <body>
@@ -587,6 +592,12 @@
                                 aria-label="hue shift" v-bind:style="{ '--p': percent(hueShift, -180, 180) }"/>
                             <div class="error" v-if="errors.shift">{{ errors.shift }}</div>
                             <div class="hint" v-else>OKLCH hue rotation, −180 … +180</div>
+                        </div>
+                        <div class="field" v-bind:class="{ invalid: prefixError }">
+                            <label for="prefix">prefix</label>
+                            <div class="value"><input id="prefix" v-model="prefix"/></div>
+                            <div class="error" v-if="prefixError">{{ prefixError }}</div>
+                            <div class="hint" v-else>CSS custom property name prefix</div>
                         </div>
                     </section>
 
@@ -676,7 +687,7 @@
                     </section>
                 </div>
 
-                <!--  third column: mapping and API call  -->
+                <!--  third column: mapping and API calls  -->
                 <div class="column">
                     <!--  mapping: source/target pair and OKLCH deltas  -->
                     <section class="mapping">
@@ -708,8 +719,15 @@
 
                     <!--  API call of the current mapping (in TypeScript notation)  -->
                     <section class="api">
-                        <div class="heading">API call</div>
+                        <div class="heading">API call (color mapping)</div>
                         <pre class="mono"><span v-for="(token, i) in call" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span><span class="comment"> // → {{ result }}</span></pre>
+                    </section>
+
+                    <!--  API call of the current color scheme (in TypeScript notation)  -->
+                    <section class="api">
+                        <div class="heading">API call (color scheme)</div>
+                        <pre class="mono"><span v-for="(token, i) in schemeCall" v-bind:key="i" v-bind:class="token.type">{{ token.text }}</span><span class="comment"> // ↓<template v-if="scheme === null"> throws Error (invalid parameters)</template></span></pre>
+                        <pre class="mono css" v-if="scheme !== null">{{ scheme.trimEnd() }}</pre>
                     </section>
                 </div>
             </div>
@@ -885,6 +903,7 @@
                     chromatic: 2,
                     threshold: 0.04,
                     shift:     22,
+                    prefix:    "quantone",
                     lightness: 50,
                     hue:       88,
                     sat:       0.89,
@@ -945,6 +964,52 @@
                 /*  the result of the API call: the target color, or the error on invalid parameters  */
                 result () {
                     return this.target !== null ? JSON.stringify(this.target) : "throws Error (invalid parameters)"
+                },
+
+                /*  the API call of the current color scheme, in TypeScript notation:
+                    the palette options (without the mapping-only ones) and the prefix  */
+                schemeCall () {
+                    const value  = (v) => typeof v === "string" ? JSON.stringify(v) : String(v)
+                    const keys   = [ "neutral", "accent", "shades", "chromatic" ]
+                    const width  = Math.max(...keys.map((key) => key.length)) + 1
+                    const tokens = [
+                        { type: "keyword", text: "import" },
+                        { type: "",        text: " { colorscheme } " },
+                        { type: "keyword", text: "from" },
+                        { type: "",        text: " " },
+                        { type: "value",   text: "\"quantone\"" },
+                        { type: "",        text: "\ncolorscheme({\n" }
+                    ]
+                    keys.forEach((key, i) => {
+                        tokens.push({ type: "",      text: `    ${(key + ":").padEnd(width)} ` })
+                        tokens.push({ type: "value", text: value(this.options[key]) })
+                        tokens.push({ type: "",      text: (i < keys.length - 1 ? "," : "") + "\n" })
+                    })
+                    tokens.push({ type: "",      text: "}, " })
+                    tokens.push({ type: "value", text: JSON.stringify(this.prefix.trim()) })
+                    tokens.push({ type: "",      text: ")" })
+                    return tokens
+                },
+
+                /*  the result of the color scheme API call (or null on invalid parameters)  */
+                scheme () {
+                    try {
+                        return Quantone.colorscheme(this.options, this.prefix.trim())
+                    }
+                    catch {
+                        return null
+                    }
+                },
+
+                /*  the error message of the prefix (empty if valid), as reported by the API  */
+                prefixError () {
+                    try {
+                        Quantone.colorscheme({ shades: 2, chromatic: 1 }, this.prefix.trim())
+                        return ""
+                    }
+                    catch (ex) {
+                        return ex.message
+                    }
                 },
 
                 /*  the error message per option (empty if valid), as reported by the API  */
@@ -1017,7 +1082,7 @@
                         const from = grey ? 0 : 0.2
                         const to   = grey ? 1 : 0.9
                         return {
-                            name:   i === 0 ? "neutral" : `segment ${i}`,
+                            name:   i === 0 ? "neutral" : `accent ${i}`,
                             base,
                             colors: Array.from({ length: shades }, (_, s) =>
                                 formatOKLCH(from + ((to - from) * (s / (shades - 1))), c, h))

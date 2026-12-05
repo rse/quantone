@@ -24,25 +24,32 @@
 */
 
 /*  import dependencies  */
-import { Command }                        from "commander"
-import { quantone, type QuantoneOptions } from "./quantone-api.js"
+import { Command }                                     from "commander"
+import { quantone, colorscheme, type QuantoneOptions } from "./quantone-api.js"
 
 /*  establish environment  */
 ;(async () => {
     /*  parse command-line arguments  */
     const program = new Command()
         .name("quantone")
-        .usage("[<options>] <color> [...]")
+        .usage("[<options>] [<color> ...]")
         .option("-n, --neutral <color>",    "base color of the neutral ramp (default: \"#999999\")")
         .option("-a, --accent <color>",     "base color of the chromatic ramps (default: \"#336699\")")
         .option("-s, --shades <count>",     "number of shades per ramp, >= 2 (default: 16)", Number)
         .option("-c, --chromatic <count>",  "number of chromatic hue segments, >= 1 (default: 2)", Number)
         .option("-t, --threshold <chroma>", "OKLCH chroma below which a color maps onto the neutral ramp (default: 0.04)", Number)
         .option("-S, --shift <degrees>",    "OKLCH hue rotation of the source colors, -180..180 (default: 22)", Number)
-        .argument("<color...>", "true colors to map (\"#RRGGBB\", \"#RGB\", ANSI color index 0-255, or ANSI color name)")
+        .option("-C, --scheme [prefix]",    "print the palette as CSS custom properties with a name prefix (default: \"quantone\")")
+        .argument("[color...]", "true colors to map (\"#RRGGBB\", \"#RGB\", ANSI color index 0-255, or ANSI color name)")
         .showHelpAfterError()
         .parse()
-    const options = program.opts<QuantoneOptions>()
+    const { scheme, ...options } = program.opts<QuantoneOptions & { scheme?: string | true }>()
+    if (scheme === undefined && program.args.length === 0)
+        throw new Error("neither colors nor option \"--scheme\" given")
+
+    /*  print the palette as CSS custom properties  */
+    if (scheme !== undefined)
+        process.stdout.write(colorscheme(options, scheme === true ? undefined : scheme))
 
     /*  map every color onto the palette  */
     for (const color of program.args)

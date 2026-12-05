@@ -112,8 +112,24 @@ for the number of shades per ramp (minimum: 2, default: 16),
 (minimum: 0, default: 0.04), and `-S`|`--shift <degrees>` for the
 **OKLCH** hue rotation of the source colors (range: -180...180, default: 22).
 
+With `-C`|`--scheme [<prefix>]`, the entire palette is additionally printed
+as CSS custom properties (see `colorscheme()` below), where the colors
+to map then become optional:
+
+```sh
+$ quantone --shades 3 --chromatic 1 --scheme qt
+:root {
+    --qt-neutral-1: #000000;
+    --qt-neutral-2: #636363;
+    --qt-neutral-3: #ffffff;
+    --qt-accent1-1: #00172f;
+    --qt-accent1-2: #4275a9;
+    --qt-accent1-3: #c6e1ff;
+}
+```
+
 Alternatively, **Quantone** can be used programmatically via its
-TypeScript/JavaScript API, which provides the single function
+TypeScript/JavaScript API, which provides the function
 `quantone(options, color)`. All options are optional and take the same
 defaults as the CLI. A color is a string, or a number for an ANSI color
 index. The result is always in the notation `#rrggbb`, and invalid
@@ -141,6 +157,22 @@ quantone({}, 208)
 quantone({}, "brightCyan")
 ```
 
+Additionally, the function `colorscheme(options, prefix)` renders the
+entire palette of the options `neutral`, `accent`, `shades`, and `chromatic`
+as CSS custom properties of a `:root` block, like the `root` format of
+**MRCS**. The colors are named `--<prefix>-neutral-<M>` and
+`--<prefix>-accent<N>-<M>`, where N counts the hue segments and M the
+shades (dark to light), both from 1. The prefix defaults to `quantone`,
+and an empty prefix omits the `<prefix>-` part:
+
+```ts
+import { colorscheme } from "quantone"
+
+/*  render the default palette as CSS custom properties  */
+colorscheme({})
+/*  ":root {\n    --quantone-neutral-1: #000000;\n    [...]\n}\n"  */
+```
+
 Finally, the page `quantone-web.html` (to be opened after a build, or online
 at [rse.github.io/quantone](https://rse.github.io/quantone/)) allows to
 interactively explore the mapping. It takes the palette options (with color
@@ -150,7 +182,9 @@ middle) by mouse, where a
 click locks the selection and the arrow keys nudge it. It shows the source and
 the palette color side by side, their **OKLCH** distance, and all palette ramps
 with their RGB base colors and the selected shade. Below the mapping, it shows
-the corresponding `quantone()` API call of the current mapping and its result.
+the corresponding `quantone()` API call of the current mapping and its result,
+and below that, the `colorscheme()` API call of the current palette (with a
+configurable prefix) and its resulting CSS custom properties.
 
 The hue circle additionally shows, as white lines, the grey
 threshold as a dotted inner boundary, the divider lines between the hue

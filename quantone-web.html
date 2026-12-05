@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<!--
+**
+**  Quantone -- Quantize True Colors onto a Toned Palette
+**  Copyright (c) 2026 Dr. Ralf S. Engelschall <rse@engelschall.com>
+**
+**  Permission is hereby granted, free of charge, to any person obtaining
+**  a copy of this software and associated documentation files (the
+**  "Software"), to deal in the Software without restriction, including
+**  without limitation the rights to use, copy, modify, merge, publish,
+**  distribute, sublicense, and/or sell copies of the Software, and to
+**  permit persons to whom the Software is furnished to do so, subject to
+**  the following conditions:
+**
+**  The above copyright notice and this permission notice shall be included
+**  in all copies or substantial portions of the Software.
+**
+**  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+**  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+**  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+**  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+**  CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+**  TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+**  SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+**
+-->
+<html>
+    <head>
+        <title>Quantone</title>
+        <meta charset="UTF-8"/>
+        <link rel="preconnect" href="https://fonts.gstatic.com">
+        <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+        <script src="https://cdn.jsdelivr.net/npm/vue@3.5.41/dist/vue.global.prod.js"></script>
+        <script src="./dst/quantone-api.umd.js"></script>
+        <style>
+            body {
+                background-color: #303030;
+                color: #ffffff;
+                font-family: "Source Sans Pro", sans-serif;
+                font-size: 11pt;
+                margin: 50px;
+            }
+            .tool {
+                display: flex;
+                flex-direction: row;
+                justify-content: flex-start;
+                align-items: flex-start;
+            }
+            .tool .params {
+                width: 220px;
+                margin-right: 24px;
+                background-color: #404040;
+                border-radius: 4px;
+                padding: 12px 4px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+            .tool .params.invalid {
+                color: #f0d0b0;
+                background-color: #705030;
+            }
+            .tool .params .name {
+                color: #c0c0c0;
+                margin-top: 8px;
+            }
+            .tool .params.invalid .name {
+                color: #f0d0b0;
+            }
+            .tool .params input.value {
+                color: #f0f0f0;
+                background-color: #505050;
+                border: 0;
+                border-radius: 4px;
+                width: 200px;
+                font-family: "Source Code Pro", monospace;
+                font-size: 11pt;
+                margin-top: 4px;
+                text-align: center;
+            }
+            .tool .params input.value:hover,
+            .tool .params input.value:focus {
+                color: #b0d0ff;
+                background-color: #507090;
+                outline: none;
+            }
+            .tool .wheel .name {
+                color: #c0c0c0;
+                margin-top: 16px;
+                margin-bottom: 4px;
+            }
+            .tool .wheel input.slider {
+                width: 200px;
+            }
+            .tool .wheel {
+                margin-right: 24px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+            .tool .wheel canvas {
+                cursor: crosshair;
+                border-radius: 50%;
+            }
+            .tool .wheel .hint {
+                color: #c0c0c0;
+                text-align: center;
+                margin-bottom: 4px;
+            }
+            .tool .colors {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+            }
+            .tool .colors .name {
+                color: #c0c0c0;
+                margin-bottom: 4px;
+            }
+            .tool .wheel .box,
+            .tool .colors .box {
+                width: 200px;
+                height: 120px;
+                border-radius: 4px;
+                margin-bottom: 24px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: "Source Code Pro", monospace;
+                font-size: 11pt;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="app">
+            <h1>Quantone</h1>
+
+            <p>
+                Enter the palette parameters and move the mouse over the hue circle
+                (with grey in the middle, the grey threshold as the inner boundary, and
+                the hue segments separated by divider lines) to select an input color
+                and see the palette color it is mapped onto:
+            </p>
+
+            <div class="tool">
+                <div class="params" v-bind:class="{ invalid: target === null }">
+                    <div class="name">neutral</div>
+                    <input class="value" v-model="neutral"/>
+                    <div class="name">accent</div>
+                    <input class="value" v-model="accent"/>
+                    <div class="name">shades</div>
+                    <input class="value" type="number" min="2" v-model="shades"/>
+                    <div class="name">chromatic</div>
+                    <input class="value" type="number" min="1" v-model="chromatic"/>
+                    <div class="name">grey threshold</div>
+                    <input class="value" type="number" min="0" step="0.01" v-model="threshold"/>
+                </div>
+                <div class="wheel">
+                    <div class="hint">hue: angle, saturation: radius</div>
+                    <canvas ref="wheel" v-bind:width="size" v-bind:height="size"
+                        v-on:mousemove="pick"></canvas>
+                    <div class="name">input lightness: {{ lightness }}%</div>
+                    <input class="slider" type="range" min="0" max="100" v-model.number="lightness"/>
+                    <div class="name">input color</div>
+                    <div class="box" v-bind:style="{ backgroundColor: input, color: contrast(input) }">
+                        {{ input }}
+                    </div>
+                </div>
+                <div class="colors">
+                    <div class="name">target color</div>
+                    <div class="box" v-if="target !== null"
+                        v-bind:style="{ backgroundColor: target, color: contrast(target) }">
+                        {{ target }}
+                    </div>
+                    <div class="box" v-else>invalid parameters</div>
+                </div>
+            </div>
+        </div>
+    <script>
+        /*  syntax of a hex color "#RRGGBB" or "#RGB"  */
+        const hexPattern = /^#(?:[0-9a-fA-F]{3}){1,2}$/
+
+        /*  convert HSL (hue in degrees, saturation and lightness 0..1) into sRGB channels 0..1  */
+        const hslToRGB = (h, s, l) => {
+            const a = s * Math.min(l, 1 - l)
+            const f = (n) => {
+                const k = (n + h / 30) % 12
+                return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+            }
+            return [ f(0), f(8), f(4) ]
+        }
+
+        /*  format sRGB channels 0..1 as "#rrggbb"  */
+        const formatHex = ([ r, g, b ]) =>
+            "#" + ((1 << 24) | (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255))
+                .toString(16).slice(1)
+
+        /*  convert a gamma-encoded sRGB channel into linear light  */
+        const toLinear = (c) =>
+            c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+
+        /*  convert sRGB channels 0..1 into OKLCH chroma and hue (in degrees)  */
+        const rgbToCH = (rgb) => {
+            const [ r, g, b ] = rgb.map(toLinear)
+            const l_ = Math.cbrt(0.412221469470763  * r + 0.5363325372617348 * g + 0.0514459932675022 * b)
+            const m_ = Math.cbrt(0.2119034958178252 * r + 0.6806995506452344 * g + 0.1073969535369406 * b)
+            const s_ = Math.cbrt(0.0883024591900564 * r + 0.2817188391361215 * g + 0.6299787016738222 * b)
+            const oa = 1.9779985324311684 * l_ - 2.4285922420485799 * m_ + 0.450593709617411  * s_
+            const ob = 0.0259040424655478 * l_ + 0.7827717124575296 * m_ - 0.8086757549230774 * s_
+            return [ Math.sqrt(oa * oa + ob * ob), ((Math.atan2(ob, oa) * 180 / Math.PI) + 360) % 360 ]
+        }
+
+        /*  determine the OKLCH hue (in degrees) of a hex color  */
+        const hexToHue = (color) => {
+            let n = parseInt(color.substring(1), 16)
+            if (color.length === 4)
+                n = ((n & 0xF00) * 0x1100) | ((n & 0x0F0) * 0x110) | ((n & 0x00F) * 0x11)
+            return rgbToCH([ ((n >> 16) & 0xFF) / 255, ((n >> 8) & 0xFF) / 255, (n & 0xFF) / 255 ])[1]
+        }
+
+        /*  signed difference of two hues (in degrees), within -180..180  */
+        const hueDiff = (h1, h2) =>
+            ((((h1 - h2) % 360) + 540) % 360) - 180
+
+        /*  the rendered pixels of the hue circle (kept outside of Vue reactivity)  */
+        let wheelImage = null
+
+        const app = Vue.createApp({
+            data () {
+                return {
+                    size:      320,
+                    neutral:   "#999999",
+                    accent:    "#336699",
+                    shades:    16,
+                    chromatic: 2,
+                    threshold: 0.04,
+                    lightness: 50,
+                    hue:       0,
+                    sat:       0
+                }
+            },
+            computed: {
+                /*  the input color at the selected position of the hue circle  */
+                input () {
+                    return formatHex(hslToRGB(this.hue, this.sat, this.lightness / 100))
+                },
+
+                /*  the grey threshold as a number (NaN if not given)  */
+                greyThreshold () {
+                    return this.threshold === "" ? NaN : Number(this.threshold)
+                },
+
+                /*  the palette color the input color is mapped onto (or null on invalid parameters)  */
+                target () {
+                    try {
+                        return Quantone.quantone({
+                            neutral:   this.neutral.trim(),
+                            accent:    this.accent.trim(),
+                            shades:    Number(this.shades),
+                            chromatic: Number(this.chromatic),
+                            threshold: this.greyThreshold
+                        }, this.input)
+                    }
+                    catch {
+                        return null
+                    }
+                }
+            },
+            watch: {
+                lightness () { this.drawWheel() },
+                accent    () { this.drawOverlay() },
+                chromatic () { this.drawOverlay() },
+                threshold () { this.drawOverlay() }
+            },
+            mounted () {
+                this.drawWheel()
+            },
+            methods: {
+                /*  render the hue circle: hue along the angle, saturation along the radius  */
+                drawWheel () {
+                    const ctx    = this.$refs.wheel.getContext("2d")
+                    const radius = this.size / 2
+                    const l      = this.lightness / 100
+                    wheelImage   = ctx.createImageData(this.size, this.size)
+                    for (let y = 0; y < this.size; y++) {
+                        for (let x = 0; x < this.size; x++) {
+                            const dx = x - radius + 0.5
+                            const dy = y - radius + 0.5
+                            const r  = Math.sqrt(dx * dx + dy * dy)
+                            if (r > radius)
+                                continue
+                            const h   = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360
+                            const rgb = hslToRGB(h, r / radius, l)
+                            const i   = (y * this.size + x) * 4
+                            wheelImage.data[i + 0] = Math.round(rgb[0] * 255)
+                            wheelImage.data[i + 1] = Math.round(rgb[1] * 255)
+                            wheelImage.data[i + 2] = Math.round(rgb[2] * 255)
+                            wheelImage.data[i + 3] = 255
+                        }
+                    }
+                    this.drawOverlay()
+                },
+
+                /*  draw the hue circle with its overlay: outer border, grey threshold boundary,
+                    and the divider lines between the hue segments, where the latter two follow
+                    the OKLCH chroma and hue the mapping is based on, so they are curved  */
+                drawOverlay () {
+                    const ctx    = this.$refs.wheel.getContext("2d")
+                    const radius = this.size / 2
+                    const l      = this.lightness / 100
+                    const steps  = 720
+                    const rings  = 80
+                    ctx.putImageData(wheelImage, 0, 0)
+
+                    /*  helper: stroke a path as a white line on a dark halo  */
+                    const stroke = (path) => {
+                        ctx.lineWidth   = 3
+                        ctx.strokeStyle = "rgba(0, 0, 0, 0.5)"
+                        path()
+                        ctx.stroke()
+                        ctx.lineWidth   = 1
+                        ctx.strokeStyle = "#ffffff"
+                        path()
+                        ctx.stroke()
+                    }
+
+                    /*  outer border  */
+                    stroke(() => {
+                        ctx.beginPath()
+                        ctx.arc(radius, radius, radius - 1.5, 0, 2 * Math.PI)
+                    })
+
+                    /*  helper: point at a hue angle (in degrees) and radius  */
+                    const point = (a, r) => [
+                        radius + Math.cos((a / 180) * Math.PI) * r,
+                        radius + Math.sin((a / 180) * Math.PI) * r
+                    ]
+
+                    /*  grey threshold boundary: per angle, the saturation where the OKLCH chroma
+                        reaches the threshold (determined by bisection)  */
+                    const threshold = this.greyThreshold
+                    const valid     = Number.isFinite(threshold) && threshold >= 0
+                    if (valid) {
+                        stroke(() => {
+                            ctx.beginPath()
+                            for (let t = 0; t <= steps; t++) {
+                                const a = (t % steps) * 360 / steps
+                                let lo = 0
+                                let hi = 1
+                                if (rgbToCH(hslToRGB(a, 1, l))[0] < threshold)
+                                    lo = 1
+                                else {
+                                    for (let k = 0; k < 16; k++) {
+                                        const mid = (lo + hi) / 2
+                                        if (rgbToCH(hslToRGB(a, mid, l))[0] < threshold)
+                                            lo = mid
+                                        else
+                                            hi = mid
+                                    }
+                                }
+                                const [ x, y ] = point(a, lo * radius)
+                                if (t === 0)
+                                    ctx.moveTo(x, y)
+                                else
+                                    ctx.lineTo(x, y)
+                            }
+                        })
+                    }
+
+                    /*  divider lines between the hue segments: per ring of saturation, the angle
+                        where the OKLCH hue crosses a segment border (from the threshold outwards),
+                        skipped for segments narrower than two sampling steps (which would stall the UI)  */
+                    const accent    = this.accent.trim()
+                    const chromatic = Number(this.chromatic)
+                    if (hexPattern.test(accent) && Number.isInteger(chromatic) && chromatic > 1 && chromatic <= steps / 2) {
+                        const width   = 360 / chromatic
+                        const base    = hexToHue(accent)
+                        const borders = Array.from({ length: chromatic }, (_, i) => base + (i + 0.5) * width)
+                        const lines   = borders.map(() => [])
+                        const C = new Float64Array(steps)
+                        const H = new Float64Array(steps)
+                        for (let k = 1; k <= rings; k++) {
+                            const s = k / rings
+                            for (let t = 0; t < steps; t++)
+                                [ C[t], H[t] ] = rgbToCH(hslToRGB(t * 360 / steps, s, l))
+                            borders.forEach((border, j) => {
+                                for (let t = 0; t < steps; t++) {
+                                    const u  = (t + 1) % steps
+                                    const d0 = hueDiff(H[t], border)
+                                    const d1 = hueDiff(H[u], border)
+                                    if (d0 <= 0 && d1 > 0 && d1 - d0 < 90) {
+                                        const f = -d0 / (d1 - d0)
+                                        lines[j].push({
+                                            a: (t + f) * 360 / steps,
+                                            r: s * radius,
+                                            c: C[t] + f * (C[u] - C[t])
+                                        })
+                                        break
+                                    }
+                                }
+                            })
+                        }
+                        stroke(() => {
+                            ctx.beginPath()
+                            for (const line of lines) {
+                                let started = false
+                                line.forEach((p, n) => {
+                                    if (!started && valid && p.c < threshold)
+                                        return
+                                    let [ x, y ] = point(p.a, p.r)
+                                    if (!started) {
+                                        const q = line[n - 1]
+                                        if (valid && q !== undefined) {
+                                            const f = (threshold - q.c) / (p.c - q.c)
+                                            ;[ x, y ] = point(q.a + f * hueDiff(p.a, q.a), q.r + f * (p.r - q.r))
+                                        }
+                                        ctx.moveTo(x, y)
+                                        started = true
+                                    }
+                                    else
+                                        ctx.lineTo(x, y)
+                                })
+                                if (started) {
+                                    const [ x, y ] = point(line[line.length - 1].a, radius)
+                                    ctx.lineTo(x, y)
+                                }
+                            }
+                        })
+                    }
+                },
+
+                /*  select the input color at the mouse position (clamped to the circle)  */
+                pick (ev) {
+                    const radius = this.size / 2
+                    const dx     = ev.offsetX - radius
+                    const dy     = ev.offsetY - radius
+                    this.hue = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360
+                    this.sat = Math.min(1, Math.sqrt(dx * dx + dy * dy) / radius)
+                },
+
+                /*  determine a readable text color for a background color  */
+                contrast (color) {
+                    const r = parseInt(color.slice(1, 3), 16)
+                    const g = parseInt(color.slice(3, 5), 16)
+                    const b = parseInt(color.slice(5, 7), 16)
+                    return ((0.299 * r) + (0.587 * g) + (0.114 * b)) > 140 ? "#000000" : "#ffffff"
+                }
+            }
+        })
+        app.mount("#app")
+    </script>
+    </body>
+</html>
+

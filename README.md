@@ -1,2 +1,135 @@
-# quantone
-uantize True Colors onto a Toned Palette
+
+Quantone
+========
+
+**Quantize True Colors onto a Toned Palette**
+
+<p/>
+<img src="https://nodei.co/npm/quantone.png?downloads=true&stars=true" alt=""/>
+
+Abstract
+--------
+
+**Quantone** is a small and fast color quantizer, designed by Dr. Ralf
+S. Engelschall. It maps an arbitrary true color onto a fixed palette
+of just a few toned color ramps: one *neutral* ramp and *N* chromatic
+ramps, each with the same number of *shades*. This way, the colors of
+an application, a terminal program, a website, or a diagram can be
+reduced to an unobtrusive and uniform color scheme.
+
+**Quantone** is based on the following foundational rules:
+
+1. *Palette Ramps*:
+   The palette consists of one *neutral* ramp and *N* chromatic ramps,
+   each with K *shades*, i.e. K × (1 + N) colors in total. Every ramp
+   is generated with the algorithm of [MRCS](https://github.com/rse/mrcs):
+   the lightness of its base color is swept in **OKLCH** in K equal steps
+   between a floor and a ceiling bound (0%...100% for a plain grey base
+   color, 20%...90% for a chromatic one), while its chroma and hue (its
+   *tone*) stay fixed, and the chroma is reduced just enough to re-enter
+   the **sRGB** gamut.
+
+2. *Hue Segments*:
+   The hue circle is split into N equal-size segments of 360/N degrees.
+   Segment 0 is centered on the hue of the *accent* base color, and the
+   base color of segment i is the accent color rotated by i × 360/N
+   degrees (keeping its lightness, and its chroma as far as the **sRGB**
+   gamut allows), like the complement transposition of **MRCS**.
+
+3. *Ramp Selection*:
+   An input color with an **OKLCH** chroma below the grey *threshold*
+   (default: 0.04) counts as (almost) achromatic and maps onto the
+   neutral ramp. Every other input color maps onto the ramp of the
+   segment its hue falls into.
+
+4. *Shade Selection*:
+   The **OKLCH** lightness 0%...100% of the input color is rescaled onto
+   the lightness range of the selected ramp and rounded to the nearest
+   of its K shades. This way, all shades are used and the lightness
+   order of the input colors is preserved.
+
+5. *Lazy Calculation*:
+   Only the palette color an input color maps onto is calculated, on its
+   first use only, and the derived values of the last palette options
+   are memoized. Additionally, the 256 most recently used mappings are
+   cached with an O(1) lookup. Mapping many colors with the same options
+   hence costs at most one color space conversion per color.
+
+Installation
+------------
+
+```sh
+$ npm install [-g] quantone
+```
+
+Usage
+-----
+
+**Quantone** can be used from the command-line via its CLI. Specify the
+palette options and one or more true colors in the hex notation `#RRGGBB`
+or `#RGB`, which are mapped onto the palette one per line:
+
+```sh
+$ quantone --neutral "#999999" --accent "#336699" --shades 16 --chromatic 2 \
+  "#ff0000" "#00ff00" "#0000ff" "#808080"
+```
+
+The options are `-n`|`--neutral <color>` for the base color of the
+neutral ramp (default: `#999999`), `-a`|`--accent <color>` for the base
+color of the chromatic ramps (default: `#336699`), `-s`|`--shades <count>`
+for the number of shades per ramp (minimum: 2, default: 16),
+`-c`|`--chromatic <count>` for the number of chromatic hue segments
+(minimum: 1, default: 2), and `-t`|`--threshold <chroma>` for the
+**OKLCH** chroma below which a color maps onto the neutral ramp
+(minimum: 0, default: 0.04).
+
+Alternatively, **Quantone** can be used programmatically via its
+TypeScript/JavaScript API, which provides the single function
+`quantone(options, color)`. All options are optional and take the same
+defaults as the CLI. The result is always in the notation `#rrggbb`,
+and invalid options or colors throw an `Error`:
+
+```ts
+import { quantone } from "quantone"
+
+/*  map a true color onto the default palette  */
+quantone({}, "#ff0000")
+
+/*  map a true color onto a palette of 8 shades of grey,
+    blue, red, and green (3 hue segments)  */
+quantone({ neutral: "#888", accent: "#336699", shades: 8, chromatic: 3, threshold: 0.06 }, "#ff8000")
+```
+
+Finally, the page `quantone-web.html` (to be opened after a build) allows
+to interactively explore the mapping: it takes the palette options and an
+input lightness, selects the input color through the mouse position on a
+hue circle (with grey in the middle), and shows the input color and the
+palette color it is mapped onto. The hue circle additionally shows the
+grey threshold as an inner boundary and the divider lines between the hue
+segments, starting at this boundary. As both are determined in **OKLCH**,
+they are curved on the **HSL**-based hue circle.
+
+License
+-------
+
+Copyright &copy; 2026 Dr. Ralf S. Engelschall (http://engelschall.com/)
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+

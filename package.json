@@ -1,0 +1,50 @@
+{
+    "name":                                 "quantone",
+    "version":                              "0.9.0",
+    "homepage":                             "https://github.com/rse/quantone",
+    "description":                          "Quantize True Colors onto a Toned Palette",
+    "author": {
+        "name":                             "Dr. Ralf S. Engelschall",
+        "email":                            "rse@engelschall.com",
+        "url":                              "http://engelschall.com"
+    },
+    "license":                              "MIT",
+    "repository": {
+        "type":                             "git",
+        "url":                              "git+https://github.com/rse/quantone.git"
+    },
+    "type":                                 "module",
+    "main":                                 "dst/quantone-api.js",
+    "types":                                "dst/quantone-api.d.ts",
+    "browser":                              "dst/quantone-api.umd.js",
+    "bin":                                  { "quantone": "dst/quantone-cli.js" },
+    "dependencies": {
+        "commander":                        "15.1.0"
+    },
+    "devDependencies": {
+        "@rse/stx":                         "1.1.7",
+        "@types/node":                      "26.6.6",
+        "eslint":                           "9.39.5",
+        "@eslint/js":                       "9.39.5",
+        "@typescript-eslint/parser":        "8.73.0",
+        "@typescript-eslint/eslint-plugin": "8.73.0",
+        "neostandard":                      "0.14.1",
+        "eslint-plugin-import":             "2.32.0",
+        "typescript":                       "6.0.3",
+        "vite":                             "8.3.8",
+        "rimraf":                           "6.1.4"
+    },
+    "upd": [
+        "!eslint",
+        "!@eslint/js",
+        "!typescript"
+    ],
+    "allowScripts": {
+        "fsevents":                         true
+    },
+    "scripts": {
+        "prepublishOnly":                   "npm start build",
+        "start":                            "stx -v4 -c etc-stx.conf"
+    }
+}
+

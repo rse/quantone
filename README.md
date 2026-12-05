@@ -143,17 +143,18 @@ quantone({}, "brightCyan")
 
 Finally, the page `quantone-web.html` (to be opened after a build) allows to
 interactively explore the mapping. It takes the palette options (with color
-pickers for the neutral and accent color) and a source lightness, and selects
-the source color on a hue circle (with grey in the middle) by mouse, where a
+pickers for the neutral and accent color) and a source **HSL** lightness, and
+selects the source **HSL** hue and saturation on a hue circle (with grey in the
+middle) by mouse, where a
 click locks the selection and the arrow keys nudge it. It shows the source and
 the palette color side by side, their **OKLCH** distance, and all palette ramps
 with their RGB base colors and the selected shade.
 
-The hue circle additionally shows the grey threshold as an inner boundary
-and the divider lines between the hue segments, starting at this boundary,
-plus, for a non-zero hue shift, the shifted segment borders as orange
-divider lines. As all are determined in **OKLCH**, they are curved on the
-**HSL**-based hue circle. Below, a grid shows all 256 ANSI colors in the
+The hue circle additionally shows, as white lines, the grey
+threshold as a dotted inner boundary, the divider lines between the hue
+segments as dashed lines, starting at this boundary, plus the segment
+borders shifted by the hue shift as solid lines. As all are determined in
+**OKLCH**, they are curved on the **HSL**-based hue circle. Below, a grid shows all 256 ANSI colors in the
 **xterm** layout, as source colors, target colors, or both, where hovering
 a color loads it into the mapping.
 

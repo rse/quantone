@@ -214,6 +214,9 @@
             }
 
             /*  source column: hue circle with marker, legend, and lightness slider  */
+            .source {
+                position: relative;
+            }
             .source .circle {
                 position: relative;
                 cursor: crosshair;
@@ -246,30 +249,44 @@
                 text-shadow: 0 0 3px #000000;
             }
             .source .legend {
+                position: absolute;
+                top: 24px;
+                right: 20px;
                 display: flex;
-                flex-wrap: wrap;
-                gap: 8px 16px;
-                margin: 16px 0 24px 0;
+                flex-direction: column;
+                gap: 4px;
                 color: #c8c8c8;
                 font-size: 9pt;
+                pointer-events: none;
             }
             .source .legend span::before {
+                --dash: 22px;
+                --gap: 0px;
                 content: "";
                 display: inline-block;
-                width: 18px;
+                width: 22px;
+                height: 3px;
                 margin-right: 6px;
                 vertical-align: middle;
-                border-top: 2.5px solid #ffffff;
+                background: repeating-linear-gradient(to right,
+                    #ffffff 0 var(--dash), transparent var(--dash) calc(var(--dash) + var(--gap)));
             }
-            .source .legend .shifted::before {
-                border-top-color: #ff9040;
+            .source .legend .segment::before {
+                --dash: 10px;
+                --gap: 6px;
             }
             .source .legend .threshold::before {
-                border-top-style: dotted;
+                --dash: 3px;
+                --gap: 3px;
+            }
+            .source .hue {
+                color: #d0d0d0;
+                margin-bottom: 16px;
             }
             .source .lightness {
                 display: flex;
                 justify-content: space-between;
+                margin-top: 12px;
                 color: #d0d0d0;
             }
             .source .lightness-slider {
@@ -310,6 +327,7 @@
                 flex-direction: column;
                 align-items: center;
                 gap: 4px;
+                padding: 0 8px;
             }
             .pair .arrow {
                 color: #ffffff;
@@ -443,33 +461,20 @@
             }
             .ansi .system {
                 display: grid;
-                grid-template-columns: repeat(8, 30px);
+                grid-template-columns: repeat(8, 26px);
                 gap: 4px;
                 margin-bottom: 16px;
             }
-            .ansi .system .entry {
-                text-align: center;
-                color: #8a8a8a;
-                font-size: 8pt;
-            }
             .ansi .system .cell {
-                height: 30px;
-                margin-bottom: 2px;
+                height: 26px;
             }
             .ansi .greys {
-                display: flex;
-                gap: 1px;
+                display: grid;
+                grid-template-columns: repeat(8, 26px);
+                gap: 4px;
             }
             .ansi .greys .cell {
-                width: 10.3px;
-                height: 30px;
-                border-radius: 0;
-            }
-            .ansi .greys .cell:first-child {
-                border-radius: 3px 0 0 3px;
-            }
-            .ansi .greys .cell:last-child {
-                border-radius: 0 3px 3px 0;
+                height: 19px;
             }
             .ansi .cube {
                 display: flex;
@@ -478,11 +483,11 @@
             }
             .ansi .cube .block {
                 display: grid;
-                grid-template-columns: repeat(6, 23px);
+                grid-template-columns: repeat(6, 25px);
                 gap: 2px;
             }
             .ansi .cube .cell {
-                height: 23px;
+                height: 25px;
             }
             .ansi .tooltip {
                 position: absolute;
@@ -576,6 +581,7 @@
                 <!--  source: hue circle with marker and legend, and the lightness slider  -->
                 <section class="source" v-bind:style="{ width: size + 'px' }">
                     <div class="heading">Source</div>
+                    <div class="hue">source HSL: hue (H), saturation (S)</div>
                     <div class="circle" v-bind:style="{ width: size + 'px', height: size + 'px' }">
                         <canvas ref="wheel" tabindex="0" aria-label="hue circle"
                             v-bind:width="size" v-bind:height="size"
@@ -585,12 +591,12 @@
                         </div>
                     </div>
                     <div class="legend">
-                        <span>segment border</span>
+                        <span class="segment">segment border</span>
                         <span class="shifted">shifted border ({{ hueShift }}°)</span>
                         <span class="threshold">grey threshold</span>
                     </div>
                     <div class="lightness">
-                        <label for="lightness">source lightness</label>
+                        <label for="lightness">source HSL: lightness (L)</label>
                         <span class="mono">{{ lightness }} %</span>
                     </div>
                     <input id="lightness" class="lightness-slider" type="range" min="0" max="100" v-model.number="lightness"
@@ -659,11 +665,9 @@
                     <div>
                         <div class="label">system 0–15</div>
                         <div class="system">
-                            <div class="entry" v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index">
-                                <div class="cell" v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
-                                    v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
-                                {{ entry.index }}
-                            </div>
+                            <div class="cell" v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index"
+                                v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
                         </div>
                         <div class="label">greys 232–255</div>
                         <div class="greys">
@@ -1039,9 +1043,9 @@
                     this.drawOverlay()
                 },
 
-                /*  draw the hue circle with its overlay: outer border, grey threshold boundary,
-                    and the divider lines between the hue segments, where the latter two follow
-                    the OKLCH chroma and hue the mapping is based on, so they are curved  */
+                /*  draw the hue circle with its overlay: grey threshold boundary and the divider
+                    lines between the hue segments, which follow the OKLCH chroma and hue the
+                    mapping is based on, so they are curved  */
                 drawOverlay () {
                     const ctx    = this.$refs.wheel.getContext("2d")
                     const radius = this.size / 2
@@ -1050,23 +1054,13 @@
                     const rings  = 80
                     ctx.putImageData(wheelImage, 0, 0)
 
-                    /*  helper: stroke a path as a (by default white) line on a dark halo  */
-                    const stroke = (path, color = "#ffffff", width = 1) => {
-                        ctx.lineWidth   = width + 2
-                        ctx.strokeStyle = "rgba(0, 0, 0, 0.5)"
-                        path()
-                        ctx.stroke()
-                        ctx.lineWidth   = width
-                        ctx.strokeStyle = color
+                    /*  helper: stroke a path as a white line  */
+                    const stroke = (path) => {
+                        ctx.lineWidth   = 3
+                        ctx.strokeStyle = "#ffffff"
                         path()
                         ctx.stroke()
                     }
-
-                    /*  outer border  */
-                    stroke(() => {
-                        ctx.beginPath()
-                        ctx.arc(radius, radius, radius - 1.5, 0, 2 * Math.PI)
-                    })
 
                     /*  helper: point at a hue angle (in degrees) and radius  */
                     const point = (a, r) => [
@@ -1079,7 +1073,7 @@
                     const threshold = this.greyThreshold
                     const valid     = Number.isFinite(threshold) && threshold >= 0
                     if (valid) {
-                        ctx.setLineDash([ 2, 2 ])
+                        ctx.setLineDash([ 3, 3 ])
                         stroke(() => {
                             ctx.beginPath()
                             for (let t = 0; t <= steps; t++) {
@@ -1103,18 +1097,18 @@
                                 else
                                     ctx.lineTo(x, y)
                             }
-                        }, "#ffffff", 1.5)
+                        })
                         ctx.setLineDash([])
                     }
 
                     /*  divider lines between the hue segments: per ring of saturation, the angle
                         where the OKLCH hue crosses a segment border (from the threshold outwards),
                         skipped for segments narrower than two sampling steps (which would stall the UI),
-                        plus, for a hue shift, the shifted segment borders (as orange lines)  */
+                        drawn dashed, plus the shifted segment borders (drawn solid, also for no shift)  */
                     const accent    = resolveColor(this.accent)
                     const chromatic = Number(this.chromatic)
                     const shift     = this.hueShift
-                    const shifted   = Number.isFinite(shift) && shift !== 0 && shift >= -180 && shift <= 180
+                    const shifted   = Number.isFinite(shift) && shift >= -180 && shift <= 180
                     if (accent !== null && Number.isInteger(chromatic) && chromatic > 1 && chromatic <= steps / 2) {
                         const width   = 360 / chromatic
                         const base    = rgbToLCH(hexToRGB(accent))[2]
@@ -1171,9 +1165,11 @@
                                 }
                             }
                         }
-                        stroke(path(lines.slice(0, chromatic)), "#ffffff", 2)
+                        ctx.setLineDash([ 10, 6 ])
+                        stroke(path(lines.slice(0, chromatic)))
+                        ctx.setLineDash([])
                         if (shifted)
-                            stroke(path(lines.slice(chromatic)), "#ff9040", 2)
+                            stroke(path(lines.slice(chromatic)))
                     }
                 },
 

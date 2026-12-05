@@ -40,7 +40,9 @@ reduced to an unobtrusive and uniform color scheme.
    An input color with an **OKLCH** chroma below the grey *threshold*
    (default: 0.04) counts as (almost) achromatic and maps onto the
    neutral ramp. Every other input color maps onto the ramp of the
-   segment its hue falls into.
+   segment its hue falls into, after its **OKLCH** hue was rotated by the
+   *shift* (default: 22 degrees), which shifts the tones of all input
+   colors without changing their lightness and chroma.
 
 4. *Shade Selection*:
    The **OKLCH** lightness 0%...100% of the input color is rescaled onto
@@ -66,28 +68,43 @@ Usage
 -----
 
 **Quantone** can be used from the command-line via its CLI. Specify the
-palette options and one or more true colors in the hex notation `#RRGGBB`
-or `#RGB`, which are mapped onto the palette one per line:
+palette options and one or more true colors, which are mapped onto the
+palette one per line:
 
 ```sh
 $ quantone --neutral "#999999" --accent "#336699" --shades 16 --chromatic 2 \
-  "#ff0000" "#00ff00" "#0000ff" "#808080"
+  "#ff0000" "#00ff00" "#0000ff" "#808080" 196 brightBlue
 ```
+
+Every color, both an input color and a base color option, can be given
+in the hex notation `#RRGGBB` or `#RGB`, as an ANSI color index `0`-`255`,
+or as an ANSI color name. An ANSI color is first mapped onto its canonical
+RGB value of **xterm**: the indices `0`-`15` onto the 16 system colors,
+`16`-`231` onto the 6x6x6 color cube with the channel levels 0, 95, 135,
+175, 215, and 255, and `232`-`255` onto the greys 8, 18, ..., 238.
+
+The ANSI color names (case-insensitive) are `black`, `red`, `green`,
+`yellow`, `blue`, `magenta`, `cyan`, and `white` for the indices `0`-`7`,
+and the same names with a `bright` prefix (like `brightRed`) or suffix
+(like `redBright`) for the indices `8`-`15`, plus `gray` and `grey` as
+aliases of `brightBlack`.
 
 The options are `-n`|`--neutral <color>` for the base color of the
 neutral ramp (default: `#999999`), `-a`|`--accent <color>` for the base
 color of the chromatic ramps (default: `#336699`), `-s`|`--shades <count>`
 for the number of shades per ramp (minimum: 2, default: 16),
 `-c`|`--chromatic <count>` for the number of chromatic hue segments
-(minimum: 1, default: 2), and `-t`|`--threshold <chroma>` for the
+(minimum: 1, default: 2), `-t`|`--threshold <chroma>` for the
 **OKLCH** chroma below which a color maps onto the neutral ramp
-(minimum: 0, default: 0.04).
+(minimum: 0, default: 0.04), and `-S`|`--shift <degrees>` for the
+**OKLCH** hue rotation of the input colors (range: -180...180, default: 22).
 
 Alternatively, **Quantone** can be used programmatically via its
 TypeScript/JavaScript API, which provides the single function
 `quantone(options, color)`. All options are optional and take the same
-defaults as the CLI. The result is always in the notation `#rrggbb`,
-and invalid options or colors throw an `Error`:
+defaults as the CLI. A color is a string, or a number for an ANSI color
+index. The result is always in the notation `#rrggbb`, and invalid
+options or colors throw an `Error`:
 
 ```ts
 import { quantone } from "quantone"
@@ -97,17 +114,27 @@ quantone({}, "#ff0000")
 
 /*  map a true color onto a palette of 8 shades of grey,
     blue, red, and green (3 hue segments)  */
-quantone({ neutral: "#888", accent: "#336699", shades: 8, chromatic: 3, threshold: 0.06 }, "#ff8000")
+quantone({ neutral: "#888", accent: "#336699", shades: 8, chromatic: 3, threshold: 0.06, shift: -30 }, "#ff8000")
+
+/*  map ANSI colors onto the default palette  */
+quantone({}, 208)
+quantone({}, "brightCyan")
 ```
 
 Finally, the page `quantone-web.html` (to be opened after a build) allows
-to interactively explore the mapping: it takes the palette options and an
-input lightness, selects the input color through the mouse position on a
-hue circle (with grey in the middle), and shows the input color and the
-palette color it is mapped onto. The hue circle additionally shows the
-grey threshold as an inner boundary and the divider lines between the hue
-segments, starting at this boundary. As both are determined in **OKLCH**,
-they are curved on the **HSL**-based hue circle.
+to interactively explore the mapping. It takes the palette options and an
+input lightness, and selects the input color on a hue circle (with grey
+in the middle) by mouse, where a click locks the selection and the arrow
+keys nudge it. It shows the input and the palette color side by side,
+their **OKLCH** distance, and all palette ramps with the selected shade.
+
+The hue circle additionally shows the grey threshold as an inner boundary
+and the divider lines between the hue segments, starting at this boundary,
+plus, for a non-zero hue shift, the shifted segment borders as orange
+divider lines. As all are determined in **OKLCH**, they are curved on the
+**HSL**-based hue circle. Below, a grid shows all 256 ANSI colors in the
+**xterm** layout, as input colors, target colors, or both, where hovering
+a color loads it into the mapping.
 
 License
 -------

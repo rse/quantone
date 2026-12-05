@@ -2,6 +2,13 @@
 ChangeLog
 =========
 
+0.9.1 (2026-12-05)
+------------------
+
+- FEATURE [code, docs]: accept ANSI color indices 0-255 and ANSI color names as colors, mapped onto canonical xterm RGB values
+- FEATURE [code, docs]: new option "shift" to rotate the OKLCH hue of the input colors by -180...180 degrees (default: 22)
+- FEATURE [code, docs]: redesigned web page: input/target pair, palette ramps, grouped parameters, and an ANSI 256 grid
+
 0.9.0 (2026-12-05)
 ------------------
 

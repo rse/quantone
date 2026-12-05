@@ -22,14 +22,20 @@
 **  SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
+/*  a color: a hex value "#RRGGBB" or "#RGB", an ANSI color index 0-255
+    (as number or decimal string), or an ANSI color name (like "brightRed")  */
+export type QuantoneColor = string | number
+
 /*  palette options (all optional)  */
 export type QuantoneOptions = {
-    neutral?:   string,  /*  base color of the neutral ramp     (default: "#999999")  */
-    accent?:    string,  /*  base color of the chromatic ramps  (default: "#336699")  */
-    shades?:    number,  /*  number of shades per ramp, >= 2    (default: 16)         */
-    chromatic?: number,  /*  number of hue segments, >= 1       (default: 2)          */
-    threshold?: number   /*  OKLCH chroma below which an input color maps onto
-                             the neutral ramp, >= 0             (default: 0.04)       */
+    neutral?:   QuantoneColor,  /*  base color of the neutral ramp     (default: "#999999")  */
+    accent?:    QuantoneColor,  /*  base color of the chromatic ramps  (default: "#336699")  */
+    shades?:    number,         /*  number of shades per ramp, >= 2    (default: 16)         */
+    chromatic?: number,         /*  number of hue segments, >= 1       (default: 2)          */
+    threshold?: number,         /*  OKLCH chroma below which an input color maps onto
+                                    the neutral ramp, >= 0             (default: 0.04)       */
+    shift?:     number          /*  OKLCH hue rotation of an input color,
+                                    in degrees, -180..180              (default: 22)         */
 }
 
 /*  option defaults  */
@@ -38,6 +44,7 @@ const defaultAccent    = "#336699"
 const defaultShades    = 16
 const defaultChromatic = 2
 const defaultThreshold = 0.04
+const defaultShift     = 22
 
 /*  ramp generation constants (as in @rse/mrcs)  */
 const greyChroma    = 0.01  /*  OKLCH chroma below which a base color counts as plain grey  */
@@ -53,6 +60,25 @@ const cacheSize = 256
 /*  syntax of a hex color "#RRGGBB" or "#RGB"  */
 const hexPattern = /^#(?:[0-9a-fA-F]{3}){1,2}$/
 
+/*  syntax of an ANSI color index "0" to "255" (as decimal string)  */
+const indexPattern = /^(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$/
+
+/*  the 16 ANSI system colors 0-15 (with the canonical default values of xterm)  */
+const systemColors = [
+    0x000000, 0xcd0000, 0x00cd00, 0xcdcd00, 0x0000ee, 0xcd00cd, 0x00cdcd, 0xe5e5e5,
+    0x7f7f7f, 0xff0000, 0x00ff00, 0xffff00, 0x5c5cff, 0xff00ff, 0x00ffff, 0xffffff
+]
+
+/*  the lower-case ANSI color names onto their index, with the bright colors named
+    in both the "brightRed" and the "redBright" style, plus "gray"/"grey" aliases  */
+const systemNames = new Map<string, number>([ [ "gray", 8 ], [ "grey", 8 ] ])
+const baseNames = [ "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white" ]
+for (let i = 0; i < baseNames.length; i++) {
+    systemNames.set(baseNames[i], i)
+    systemNames.set(`bright${baseNames[i]}`, i + 8)
+    systemNames.set(`${baseNames[i]}bright`, i + 8)
+}
+
 /*  scratch registers of the color conversions (avoiding allocations on the hot path)  */
 let R = 0
 let G = 0
@@ -61,13 +87,41 @@ let L = 0
 let C = 0
 let H = 0
 
-/*  parse a hex color into the sRGB registers (channels 0..1)  */
-const parseHex = (color: string, what: string) => {
-    if (!hexPattern.test(color))
-        throw new Error(`invalid ${what} color "${color}" (expected "#RRGGBB" or "#RGB")`)
-    let n = parseInt(color.substring(1), 16)
-    if (color.length === 4)
-        n = ((n & 0xF00) * 0x1100) | ((n & 0x0F0) * 0x110) | ((n & 0x00F) * 0x11)
+/*  parse a color into the sRGB registers (channels 0..1)  */
+const parseColor = (color: QuantoneColor, what: string) => {
+    let n: number
+    if (typeof color === "string" && hexPattern.test(color)) {
+        n = parseInt(color.substring(1), 16)
+        if (color.length === 4)
+            n = ((n & 0xF00) * 0x1100) | ((n & 0x0F0) * 0x110) | ((n & 0x00F) * 0x11)
+    }
+    else {
+        /*  resolve an ANSI color index or name onto its index  */
+        let i = -1
+        if (typeof color === "number")
+            i = color
+        else if (indexPattern.test(color))
+            i = parseInt(color, 10)
+        else
+            i = systemNames.get(color.toLowerCase()) ?? -1
+        if (!Number.isInteger(i) || i < 0 || i > 255)
+            throw new Error(`invalid ${what} color "${color}" ` +
+                "(expected \"#RRGGBB\", \"#RGB\", ANSI color index 0-255, or ANSI color name)")
+
+        /*  map the ANSI color index onto its canonical RGB value (as in xterm):
+            0-15 are the system colors, 16-231 the 6x6x6 color cube with the
+            channel levels 0, 95, 135, ..., 255, and 232-255 the greys 8, 18, ..., 238  */
+        if (i < 16)
+            n = systemColors[i]
+        else if (i < 232) {
+            const r = Math.floor((i - 16) / 36)
+            const g = Math.floor((i - 16) / 6) % 6
+            const b = (i - 16) % 6
+            n = ((r ? 55 + 40 * r : 0) << 16) | ((g ? 55 + 40 * g : 0) << 8) | (b ? 55 + 40 * b : 0)
+        }
+        else
+            n = (8 + 10 * (i - 232)) * 0x010101
+    }
     R = ((n >> 16) & 0xFF) / 255
     G = ((n >>  8) & 0xFF) / 255
     B = ( n        & 0xFF) / 255
@@ -154,8 +208,8 @@ const formatOKLCH = (l: number, c: number, h: number) => {
     slot for the O(1) lookup, and a doubly-linked list of the slots (over typed
     arrays) for the O(1) LRU ordering, which avoids any Map mutation on a hit  */
 class MappingCache {
-    private index = new Map<string, number>()
-    private keys  = new Array<string>(cacheSize)
+    private index = new Map<QuantoneColor, number>()
+    private keys  = new Array<QuantoneColor>(cacheSize)
     private vals  = new Array<string>(cacheSize)
     private prev  = new Int32Array(cacheSize)
     private next  = new Int32Array(cacheSize)
@@ -187,7 +241,7 @@ class MappingCache {
     }
 
     /*  look up a mapping (and mark it as the most recently used one)  */
-    get (key: string): string | undefined {
+    get (key: QuantoneColor): string | undefined {
         const i = this.index.get(key)
         if (i === undefined)
             return undefined
@@ -199,7 +253,7 @@ class MappingCache {
     }
 
     /*  remember a mapping (evicting the least recently used one)  */
-    set (key: string, val: string) {
+    set (key: QuantoneColor, val: string) {
         let i = this.size
         if (i < cacheSize)
             this.size++
@@ -220,11 +274,12 @@ type Ramp = { c: number, h: number, from: number, to: number }
 
 /*  the palette of the last options, whose ramps and colors are derived lazily  */
 type Palette = {
-    neutral:   string,                  /*  option values (the memoization key)          */
-    accent:    string,
+    neutral:   QuantoneColor,           /*  option values (the memoization key)          */
+    accent:    QuantoneColor,
     shades:    number,
     chromatic: number,
     threshold: number,
+    shift:     number,
     width:     number,                  /*  hue width of a chromatic segment             */
     l:         number,                  /*  OKLCH of the accent color                    */
     c:         number,
@@ -237,18 +292,20 @@ type Palette = {
 let palette: Palette | null = null
 
 /*  derive the palette of the options (validating them)  */
-const derivePalette = (neutral: string, accent: string, shades: number, chromatic: number, threshold: number): Palette => {
+const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: number, chromatic: number, threshold: number, shift: number): Palette => {
     if (!Number.isInteger(shades) || shades < 2)
         throw new Error(`invalid number of shades "${shades}" (expected integer >= 2)`)
     if (!Number.isInteger(chromatic) || chromatic < 1)
         throw new Error(`invalid number of chromatic segments "${chromatic}" (expected integer >= 1)`)
     if (!Number.isFinite(threshold) || threshold < 0)
         throw new Error(`invalid grey threshold "${threshold}" (expected number >= 0)`)
-    parseHex(neutral, "neutral")
-    parseHex(accent, "accent")
+    if (!Number.isFinite(shift) || shift < -180 || shift > 180)
+        throw new Error(`invalid hue shift "${shift}" (expected number -180..180)`)
+    parseColor(neutral, "neutral")
+    parseColor(accent, "accent")
     rgbToOKLCH()
     return {
-        neutral, accent, shades, chromatic, threshold,
+        neutral, accent, shades, chromatic, threshold, shift,
         width:  360 / chromatic,
         l:      L,
         c:      C,
@@ -267,7 +324,7 @@ const derivePalette = (neutral: string, accent: string, shades: number, chromati
 const deriveRamp = (p: Palette, index: number): Ramp => {
     let grey = p.grey
     if (index === 0) {
-        parseHex(p.neutral, "neutral")
+        parseColor(p.neutral, "neutral")
         rgbToOKLCH()
         grey = C < greyChroma
     }
@@ -276,7 +333,7 @@ const deriveRamp = (p: Palette, index: number): Ramp => {
         H = p.h
     }
     else {
-        parseHex(formatOKLCH(p.l, p.c, (p.h + (index - 1) * p.width) % 360), "accent")
+        parseColor(formatOKLCH(p.l, p.c, (p.h + (index - 1) * p.width) % 360), "accent")
         rgbToOKLCH()
     }
     return {
@@ -288,21 +345,23 @@ const deriveRamp = (p: Palette, index: number): Ramp => {
 }
 
 /*  map a true color onto the palette of the options  */
-export function quantone (options: QuantoneOptions, color: string): string {
+export function quantone (options: QuantoneOptions, color: QuantoneColor): string {
     /*  resolve the options into the (memoized) palette  */
     const neutral   = options.neutral   ?? defaultNeutral
     const accent    = options.accent    ?? defaultAccent
     const shades    = options.shades    ?? defaultShades
     const chromatic = options.chromatic ?? defaultChromatic
     const threshold = options.threshold ?? defaultThreshold
+    const shift     = options.shift     ?? defaultShift
     let p = palette
     if (p === null
         || p.neutral   !== neutral
         || p.accent    !== accent
         || p.shades    !== shades
         || p.chromatic !== chromatic
-        || p.threshold !== threshold)
-        p = palette = derivePalette(neutral, accent, shades, chromatic, threshold)
+        || p.threshold !== threshold
+        || p.shift     !== shift)
+        p = palette = derivePalette(neutral, accent, shades, chromatic, threshold, shift)
 
     /*  look up the mapping cache in O(1)  */
     let result = p.cache.get(color)
@@ -310,15 +369,16 @@ export function quantone (options: QuantoneOptions, color: string): string {
         return result
 
     /*  convert the input color into OKLCH  */
-    parseHex(color, "input")
+    parseColor(color, "input")
     rgbToOKLCH()
 
     /*  select the ramp: an input with a chroma below the grey threshold maps onto
-        the neutral ramp, every other input onto the chromatic segment whose center
-        hue (the accent hue rotated by multiples of the segment width) is nearest  */
+        the neutral ramp, every other input (with its hue rotated by the shift) onto the
+        chromatic segment whose center hue (the accent hue rotated by multiples of the
+        segment width) is nearest  */
     let index = 0
     if (C >= p.threshold) {
-        const d = H - p.h
+        const d = (H + p.shift - p.h) % 360
         index = 1 + (Math.round((d < 0 ? d + 360 : d) / p.width) % p.chromatic)
     }
 

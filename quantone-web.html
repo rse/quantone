@@ -28,157 +28,635 @@
     <head>
         <title>Quantone</title>
         <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <link rel="preconnect" href="https://fonts.gstatic.com">
         <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
         <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
         <script src="https://cdn.jsdelivr.net/npm/vue@3.5.41/dist/vue.global.prod.js"></script>
         <script src="./dst/quantone-api.umd.js"></script>
         <style>
+            /*  page and typography (spacing scale: 8, 16, 24, 32)  */
             body {
-                background-color: #303030;
-                color: #ffffff;
+                background-color: #2b2b2b;
+                color: #e0e0e0;
                 font-family: "Source Sans Pro", sans-serif;
                 font-size: 11pt;
-                margin: 50px;
+                margin: 32px 40px;
             }
-            .tool {
-                display: flex;
-                flex-direction: row;
-                justify-content: flex-start;
-                align-items: flex-start;
+            h1 {
+                color: #ffffff;
+                font-size: 22pt;
+                margin: 0 0 8px 0;
             }
-            .tool .params {
-                width: 220px;
-                margin-right: 24px;
-                background-color: #404040;
-                border-radius: 4px;
-                padding: 12px 4px;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
+            .intro {
+                color: #b8b8b8;
+                max-width: 36em;
+                margin: 0 0 32px 0;
+                line-height: 1.4;
             }
-            .tool .params.invalid {
-                color: #f0d0b0;
-                background-color: #705030;
+            .heading {
+                color: #9a9a9a;
+                font-size: 8.5pt;
+                font-weight: bold;
+                letter-spacing: 1.2px;
+                text-transform: uppercase;
+                margin-bottom: 8px;
             }
-            .tool .params .name {
-                color: #c0c0c0;
+            .mono {
+                font-family: "Source Code Pro", monospace;
+            }
+
+            /*  range sliders (with a progress fill via the --p custom property)  */
+            input[type="range"] {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 100%;
+                height: 6px;
+                margin: 8px 0;
+                border-radius: 3px;
+                background: linear-gradient(to right, #4a90e2 var(--p, 0%), #555555 var(--p, 0%));
+                outline: none;
+                cursor: pointer;
+            }
+            input[type="range"]::-webkit-slider-thumb {
+                -webkit-appearance: none;
+                appearance: none;
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                background-color: #ffffff;
+                border: 1px solid rgba(0, 0, 0, 0.4);
+            }
+            input[type="range"]::-moz-range-thumb {
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                background-color: #ffffff;
+                border: 1px solid rgba(0, 0, 0, 0.4);
+            }
+            input[type="range"]:focus-visible {
+                outline: 2px solid #4a90e2;
+                outline-offset: 4px;
+            }
+
+            /*  main layout: parameters, input, and mapping columns  */
+            .main {
+                display: grid;
+                grid-template-columns: 300px auto minmax(420px, 1fr);
+                gap: 32px;
+                align-items: start;
+                max-width: 1400px;
+            }
+            @media (max-width: 1180px) {
+                .main {
+                    grid-template-columns: 1fr;
+                    max-width: 560px;
+                }
+            }
+
+            /*  parameters column  */
+            .params {
+                background-color: #363636;
+                border-radius: 10px;
+                padding: 24px 20px 8px 20px;
+            }
+            .params .heading:not(:first-child) {
                 margin-top: 8px;
             }
-            .tool .params.invalid .name {
-                color: #f0d0b0;
-            }
-            .tool .params input.value {
-                color: #f0f0f0;
-                background-color: #505050;
-                border: 0;
-                border-radius: 4px;
-                width: 200px;
-                font-family: "Source Code Pro", monospace;
-                font-size: 11pt;
-                margin-top: 4px;
-                text-align: center;
-            }
-            .tool .params input.value:hover,
-            .tool .params input.value:focus {
-                color: #b0d0ff;
-                background-color: #507090;
-                outline: none;
-            }
-            .tool .wheel .name {
-                color: #c0c0c0;
-                margin-top: 16px;
-                margin-bottom: 4px;
-            }
-            .tool .wheel input.slider {
-                width: 200px;
-            }
-            .tool .wheel {
-                margin-right: 24px;
-                display: flex;
-                flex-direction: column;
+            .params .field {
+                display: grid;
+                grid-template-columns: 1fr 110px;
                 align-items: center;
+                margin-bottom: 16px;
             }
-            .tool .wheel canvas {
+            .params .field label {
+                color: #d0d0d0;
+            }
+            .params .field .value {
+                display: flex;
+                align-items: center;
+                background-color: #4a4a4a;
+                border: 1px solid #5e5e5e;
+                border-radius: 5px;
+                padding: 0 6px;
+                height: 26px;
+            }
+            .params .field .value:focus-within {
+                border-color: #4a90e2;
+            }
+            .params .field .value input {
+                flex: 1;
+                min-width: 0;
+                color: #f0f0f0;
+                background: transparent;
+                border: 0;
+                outline: none;
+                font-family: "Source Code Pro", monospace;
+                font-size: 10pt;
+                text-align: right;
+                -moz-appearance: textfield;
+            }
+            .params .field .value input::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+            }
+            .params .field .value .swatch {
+                width: 14px;
+                height: 14px;
+                border-radius: 3px;
+                border: 1px solid rgba(0, 0, 0, 0.35);
+            }
+            .params .field .value .unit {
+                color: #f0f0f0;
+                font-family: "Source Code Pro", monospace;
+                font-size: 10pt;
+            }
+            .params .field .below {
+                grid-column: 1 / 3;
+            }
+            .params .field .hint {
+                grid-column: 1 / 3;
+                color: #8a8a8a;
+                font-size: 8.5pt;
+                margin-top: 4px;
+            }
+            .params .field .error {
+                grid-column: 1 / 3;
+                color: #ff8a70;
+                font-size: 8.5pt;
+                margin-top: 4px;
+            }
+            .params .field.invalid .value {
+                border-color: #ff8a70;
+            }
+
+            /*  input column: hue circle with marker, legend, and lightness slider  */
+            .input .circle {
+                position: relative;
                 cursor: crosshair;
+                touch-action: none;
+            }
+            .input .circle canvas {
+                display: block;
                 border-radius: 50%;
             }
-            .tool .wheel .hint {
-                color: #c0c0c0;
-                text-align: center;
-                margin-bottom: 4px;
+            .input .circle canvas:focus-visible {
+                outline: 2px solid #4a90e2;
+                outline-offset: 4px;
             }
-            .tool .colors {
+            .input .marker {
+                position: absolute;
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                border: 2px solid #ffffff;
+                box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.7);
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+            }
+            .input .marker .tag {
+                position: absolute;
+                left: 16px;
+                top: -20px;
+                color: #ffffff;
+                font-size: 8.5pt;
+                text-shadow: 0 0 3px #000000;
+            }
+            .input .legend {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px 16px;
+                margin: 16px 0 24px 0;
+                color: #c8c8c8;
+                font-size: 9pt;
+            }
+            .input .legend span::before {
+                content: "";
+                display: inline-block;
+                width: 18px;
+                margin-right: 6px;
+                vertical-align: middle;
+                border-top: 2.5px solid #ffffff;
+            }
+            .input .legend .shifted::before {
+                border-top-color: #ff9040;
+            }
+            .input .legend .threshold::before {
+                border-top-style: dotted;
+            }
+            .input .lightness {
+                display: flex;
+                justify-content: space-between;
+                color: #d0d0d0;
+            }
+            .input .lightness-slider {
+                height: 8px;
+            }
+
+            /*  mapping column: input/target pair, deltas, and palette ramps  */
+            .pair {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .pair .box {
+                flex: 1;
+                height: 130px;
+                border-radius: 10px;
+                padding: 16px 18px;
+                box-sizing: border-box;
                 display: flex;
                 flex-direction: column;
-                align-items: center;
+                justify-content: space-between;
             }
-            .tool .colors .name {
-                color: #c0c0c0;
+            .pair .box .label {
+                font-size: 8.5pt;
+                font-weight: bold;
+                letter-spacing: 1.2px;
+            }
+            .pair .box .hex {
+                font-family: "Source Code Pro", monospace;
+                font-size: 15pt;
+            }
+            .pair .box.invalid {
+                background-color: #363636;
+                color: #ff8a70;
+            }
+            .pair .arrow {
+                color: #ffffff;
+                font-size: 16pt;
+                font-weight: bold;
+            }
+            .deltas {
+                display: flex;
+                gap: 32px;
+                margin: 16px 0 32px 0;
+                font-size: 9pt;
+                color: #9a9a9a;
+            }
+            .deltas .mono {
+                color: #f0f0f0;
+                font-size: 10pt;
+                margin-left: 6px;
+            }
+            .deltas .note {
+                margin-left: auto;
+                color: #8a8a8a;
+            }
+            .ramp {
+                margin-bottom: 8px;
+            }
+            .ramp .name {
+                color: #b8b8b8;
+                font-size: 9pt;
                 margin-bottom: 4px;
             }
-            .tool .wheel .box,
-            .tool .colors .box {
-                width: 200px;
-                height: 120px;
+            .ramp .cells {
+                display: flex;
+            }
+            .ramp .cell {
+                flex: 1;
+                height: 34px;
+                position: relative;
+            }
+            .ramp .cell:first-child {
+                border-radius: 4px 0 0 4px;
+            }
+            .ramp .cell:last-child {
+                border-radius: 0 4px 4px 0;
+            }
+            .ramp .cell.selected {
+                outline: 3px solid #ffffff;
+                outline-offset: 0;
                 border-radius: 4px;
-                margin-bottom: 24px;
+                z-index: 1;
+            }
+            .ramp .cell .tag {
+                position: absolute;
+                top: 40px;
+                left: 50%;
+                transform: translateX(-50%);
+                white-space: nowrap;
+                color: #ffffff;
+                font-size: 8.5pt;
+            }
+            .ramp-scale {
+                display: flex;
+                justify-content: space-between;
+                margin-top: 24px;
+                color: #8a8a8a;
+                font-size: 8.5pt;
+            }
+
+            /*  ANSI 256 section: view toggle, system colors, greys, and color cube  */
+            .ansi {
+                position: relative;
+                margin-top: 32px;
+                max-width: 1400px;
+                box-sizing: border-box;
+                background-color: #323232;
+                border-radius: 10px;
+                padding: 24px 20px;
+            }
+            .ansi .head {
                 display: flex;
                 align-items: center;
-                justify-content: center;
+                flex-wrap: wrap;
+                gap: 16px 24px;
+                margin-bottom: 24px;
+            }
+            .ansi .head .heading {
+                margin: 0;
+            }
+            .ansi .toggle {
+                display: flex;
+            }
+            .ansi .toggle button {
+                color: #ffffff;
+                background-color: #444444;
+                border: 0;
+                padding: 4px 18px;
+                font-family: inherit;
+                font-size: 9.5pt;
+                cursor: pointer;
+            }
+            .ansi .toggle button:first-child {
+                border-radius: 5px 0 0 5px;
+            }
+            .ansi .toggle button:last-child {
+                border-radius: 0 5px 5px 0;
+            }
+            .ansi .toggle button.active {
+                background-color: #4a90e2;
+            }
+            .ansi .head .hint {
+                color: #8a8a8a;
+                font-size: 9pt;
+            }
+            .ansi .body {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 24px 32px;
+            }
+            .ansi .label {
+                color: #b8b8b8;
+                font-size: 9pt;
+                margin-bottom: 8px;
+            }
+            .ansi .cell {
+                border-radius: 3px;
+                cursor: pointer;
+            }
+            .ansi .cell.hovered {
+                outline: 2.5px solid #ffffff;
+                outline-offset: 1px;
+            }
+            .ansi .system {
+                display: grid;
+                grid-template-columns: repeat(8, 30px);
+                gap: 4px;
+                margin-bottom: 16px;
+            }
+            .ansi .system .entry {
+                text-align: center;
+                color: #8a8a8a;
+                font-size: 8pt;
+            }
+            .ansi .system .cell {
+                height: 30px;
+                margin-bottom: 2px;
+            }
+            .ansi .greys {
+                display: flex;
+                gap: 1px;
+            }
+            .ansi .greys .cell {
+                width: 10.3px;
+                height: 30px;
+                border-radius: 0;
+            }
+            .ansi .greys .cell:first-child {
+                border-radius: 3px 0 0 3px;
+            }
+            .ansi .greys .cell:last-child {
+                border-radius: 0 3px 3px 0;
+            }
+            .ansi .cube {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 16px;
+            }
+            .ansi .cube .block {
+                display: grid;
+                grid-template-columns: repeat(6, 23px);
+                gap: 2px;
+            }
+            .ansi .cube .cell {
+                height: 23px;
+            }
+            .ansi .tooltip {
+                position: absolute;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 10px;
+                background-color: #1e1e1e;
+                border: 1px solid #555555;
+                border-radius: 6px;
+                pointer-events: none;
+                z-index: 2;
                 font-family: "Source Code Pro", monospace;
-                font-size: 11pt;
+                font-size: 9pt;
+            }
+            .ansi .tooltip .swatch {
+                width: 30px;
+                height: 38px;
+                border-radius: 4px;
+            }
+            .ansi .tooltip .sub {
+                color: #a0a0a0;
+                margin-top: 4px;
             }
         </style>
     </head>
     <body>
         <div id="app">
             <h1>Quantone</h1>
-
-            <p>
-                Enter the palette parameters and move the mouse over the hue circle
-                (with grey in the middle, the grey threshold as the inner boundary, and
-                the hue segments separated by divider lines) to select an input color
-                and see the palette color it is mapped onto:
+            <p class="intro">
+                Quantize true colors onto a toned palette. Pick an input color on the hue circle
+                (click to lock, arrow keys to nudge) and see the palette color it maps onto.
             </p>
 
-            <div class="tool">
-                <div class="params" v-bind:class="{ invalid: target === null }">
-                    <div class="name">neutral</div>
-                    <input class="value" v-model="neutral"/>
-                    <div class="name">accent</div>
-                    <input class="value" v-model="accent"/>
-                    <div class="name">shades</div>
-                    <input class="value" type="number" min="2" v-model="shades"/>
-                    <div class="name">chromatic</div>
-                    <input class="value" type="number" min="1" v-model="chromatic"/>
-                    <div class="name">grey threshold</div>
-                    <input class="value" type="number" min="0" step="0.01" v-model="threshold"/>
-                </div>
-                <div class="wheel">
-                    <div class="hint">hue: angle, saturation: radius</div>
-                    <canvas ref="wheel" v-bind:width="size" v-bind:height="size"
-                        v-on:mousemove="pick"></canvas>
-                    <div class="name">input lightness: {{ lightness }}%</div>
-                    <input class="slider" type="range" min="0" max="100" v-model.number="lightness"/>
-                    <div class="name">input color</div>
-                    <div class="box" v-bind:style="{ backgroundColor: input, color: contrast(input) }">
-                        {{ input }}
+            <div class="main">
+                <!--  parameters, grouped, with units, ranges, and per-field errors  -->
+                <section class="params">
+                    <div class="heading">Palette</div>
+                    <div class="field" v-bind:class="{ invalid: errors.neutral }">
+                        <label for="neutral">neutral</label>
+                        <div class="value">
+                            <span class="swatch" v-bind:style="{ backgroundColor: resolve(neutral) ?? 'transparent' }"></span>
+                            <input id="neutral" v-model="neutral"/>
+                        </div>
+                        <div class="error" v-if="errors.neutral">{{ errors.neutral }}</div>
                     </div>
-                </div>
-                <div class="colors">
-                    <div class="name">target color</div>
-                    <div class="box" v-if="target !== null"
-                        v-bind:style="{ backgroundColor: target, color: contrast(target) }">
-                        {{ target }}
+                    <div class="field" v-bind:class="{ invalid: errors.accent }">
+                        <label for="accent">accent</label>
+                        <div class="value">
+                            <span class="swatch" v-bind:style="{ backgroundColor: resolve(accent) ?? 'transparent' }"></span>
+                            <input id="accent" v-model="accent"/>
+                        </div>
+                        <div class="error" v-if="errors.accent">{{ errors.accent }}</div>
                     </div>
-                    <div class="box" v-else>invalid parameters</div>
-                </div>
+
+                    <div class="heading">Ramps</div>
+                    <div class="field" v-bind:class="{ invalid: errors.shades }">
+                        <label for="shades">shades</label>
+                        <div class="value"><input id="shades" type="number" min="2" v-model="shades"/></div>
+                        <div class="error" v-if="errors.shades">{{ errors.shades }}</div>
+                        <div class="hint" v-else>≥ 2 shades per ramp</div>
+                    </div>
+                    <div class="field" v-bind:class="{ invalid: errors.chromatic }">
+                        <label for="chromatic">chromatic</label>
+                        <div class="value"><input id="chromatic" type="number" min="1" v-model="chromatic"/></div>
+                        <div class="error" v-if="errors.chromatic">{{ errors.chromatic }}</div>
+                        <div class="hint" v-else>≥ 1 hue segments</div>
+                    </div>
+
+                    <div class="heading">Mapping</div>
+                    <div class="field" v-bind:class="{ invalid: errors.threshold }">
+                        <label for="threshold">grey threshold</label>
+                        <div class="value"><input id="threshold" type="number" min="0" step="0.01" v-model="threshold"/></div>
+                        <input class="below" type="range" min="0" max="0.2" step="0.01" v-model="threshold"
+                            aria-label="grey threshold" v-bind:style="{ '--p': percent(greyThreshold, 0, 0.2) }"/>
+                        <div class="error" v-if="errors.threshold">{{ errors.threshold }}</div>
+                        <div class="hint" v-else>OKLCH chroma, 0 … 0.2</div>
+                    </div>
+                    <div class="field" v-bind:class="{ invalid: errors.shift }">
+                        <label for="shift">hue shift</label>
+                        <div class="value"><input id="shift" type="number" min="-180" max="180" v-model="shift"/><span class="unit">°</span></div>
+                        <input class="below" type="range" min="-180" max="180" step="1" v-model="shift"
+                            aria-label="hue shift" v-bind:style="{ '--p': percent(hueShift, -180, 180) }"/>
+                        <div class="error" v-if="errors.shift">{{ errors.shift }}</div>
+                        <div class="hint" v-else>OKLCH hue rotation, −180 … +180</div>
+                    </div>
+                </section>
+
+                <!--  input: hue circle with marker and legend, and the lightness slider  -->
+                <section class="input" v-bind:style="{ width: size + 'px' }">
+                    <div class="heading">Input</div>
+                    <div class="circle" v-bind:style="{ width: size + 'px', height: size + 'px' }">
+                        <canvas ref="wheel" tabindex="0" aria-label="hue circle"
+                            v-bind:width="size" v-bind:height="size"
+                            v-on:pointermove="move" v-on:pointerdown="press" v-on:keydown="key"></canvas>
+                        <div class="marker" v-bind:style="{ left: marker.x + 'px', top: marker.y + 'px', backgroundColor: wheelInput }">
+                            <span class="tag" v-if="locked">locked</span>
+                        </div>
+                    </div>
+                    <div class="legend">
+                        <span>segment border</span>
+                        <span class="shifted">shifted border ({{ hueShift }}°)</span>
+                        <span class="threshold">grey threshold</span>
+                    </div>
+                    <div class="lightness">
+                        <label for="lightness">input lightness</label>
+                        <span class="mono">{{ lightness }} %</span>
+                    </div>
+                    <input id="lightness" class="lightness-slider" type="range" min="0" max="100" v-model.number="lightness"
+                        v-bind:style="{ background: `linear-gradient(to right, #000000, hsl(${hue}, ${sat * 100}%, 50%), #ffffff)` }"/>
+                </section>
+
+                <!--  mapping: input/target pair, OKLCH deltas, and the palette ramps  -->
+                <section class="mapping">
+                    <div class="heading">Mapping</div>
+                    <div class="pair">
+                        <div class="box" v-bind:style="{ backgroundColor: input, color: contrast(input) }">
+                            <span class="label">INPUT<template v-if="preview !== null"> (ANSI {{ preview }})</template></span>
+                            <span class="hex">{{ input }}</span>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="box" v-if="target !== null" v-bind:style="{ backgroundColor: target, color: contrast(target) }">
+                            <span class="label">TARGET</span>
+                            <span class="hex">{{ target }}</span>
+                        </div>
+                        <div class="box invalid" v-else>
+                            <span class="label">TARGET</span>
+                            <span>invalid parameters</span>
+                        </div>
+                    </div>
+                    <div class="deltas" v-if="deltas !== null">
+                        <span>ΔL<span class="mono">{{ deltas.l }}</span></span>
+                        <span>ΔC<span class="mono">{{ deltas.c }}</span></span>
+                        <span>ΔH<span class="mono">{{ deltas.h }}</span></span>
+                        <span class="note">OKLCH distance</span>
+                    </div>
+                    <template v-if="ramps !== null">
+                        <div class="heading">Palette ({{ ramps.length }} ramps × {{ ramps[0].colors.length }} shades)</div>
+                        <div class="ramp" v-for="(ramp, r) in ramps" v-bind:key="r">
+                            <div class="name">{{ ramp.name }}</div>
+                            <div class="cells">
+                                <div class="cell" v-for="(color, s) in ramp.colors" v-bind:key="s"
+                                    v-bind:class="{ selected: slot !== null && slot.ramp === r && slot.shade === s }"
+                                    v-bind:style="{ backgroundColor: color }" v-bind:title="`shade ${s}: ${color}`">
+                                    <span class="tag" v-if="slot !== null && slot.ramp === r && slot.shade === s">▲ shade {{ s }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ramp-scale"><span>dark</span><span>light</span></div>
+                    </template>
+                </section>
             </div>
+
+            <!--  ANSI 256 colors: system colors, greys, and color cube (in the xterm layout)  -->
+            <section class="ansi" ref="ansi">
+                <div class="head">
+                    <div class="heading">ANSI 256 colors</div>
+                    <div class="toggle">
+                        <button v-for="m in [ 'input', 'target', 'split' ]" v-bind:key="m"
+                            v-bind:class="{ active: mode === m }" v-on:click="mode = m">{{ m }}</button>
+                    </div>
+                    <div class="hint">showing {{ mode }} colors — hover a cell to load it into the mapping above</div>
+                </div>
+                <div class="body">
+                    <div>
+                        <div class="label">system 0–15</div>
+                        <div class="system">
+                            <div class="entry" v-for="entry in ansi256.slice(0, 16)" v-bind:key="entry.index">
+                                <div class="cell" v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                    v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                                {{ entry.index }}
+                            </div>
+                        </div>
+                        <div class="label">greys 232–255</div>
+                        <div class="greys">
+                            <div class="cell" v-for="entry in ansi256.slice(232)" v-bind:key="entry.index"
+                                v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="label">color cube 16–231 (block: red, row: green, column: blue)</div>
+                        <div class="cube">
+                            <div class="block" v-for="r in 6" v-bind:key="r">
+                                <div class="cell" v-for="entry in ansi256.slice(16 + 36 * (r - 1), 16 + 36 * r)" v-bind:key="entry.index"
+                                    v-bind:class="{ hovered: preview === entry.index }" v-bind:style="cellStyle(entry)"
+                                    v-on:mouseenter="hover(entry, $event)" v-on:mouseleave="unhover"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="tooltip" v-if="tip !== null" v-bind:style="{ left: tip.x + 'px', top: tip.y + 'px' }">
+                    <div class="swatch" v-bind:style="{ backgroundColor: tip.entry.input }"></div>
+                    <div>
+                        <div>{{ tip.entry.index }} → {{ tip.entry.target ?? "invalid" }}</div>
+                        <div class="sub">input {{ tip.entry.input }}<template v-if="tip.entry.name"> ({{ tip.entry.name }})</template></div>
+                    </div>
+                    <div class="swatch" v-bind:style="{ backgroundColor: tip.entry.target ?? 'transparent' }"></div>
+                </div>
+            </section>
         </div>
     <script>
-        /*  syntax of a hex color "#RRGGBB" or "#RGB"  */
-        const hexPattern = /^#(?:[0-9a-fA-F]{3}){1,2}$/
+        /*  syntax of a hex color "#RRGGBB" or "#RGB", and of an ANSI color index "0" to "255"  */
+        const hexPattern   = /^#(?:[0-9a-fA-F]{3}){1,2}$/
+        const indexPattern = /^(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$/
 
         /*  convert HSL (hue in degrees, saturation and lightness 0..1) into sRGB channels 0..1  */
         const hslToRGB = (h, s, l) => {
@@ -195,32 +673,124 @@
             "#" + ((1 << 24) | (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255))
                 .toString(16).slice(1)
 
-        /*  convert a gamma-encoded sRGB channel into linear light  */
+        /*  parse a hex color "#RRGGBB" or "#RGB" into sRGB channels 0..1  */
+        const hexToRGB = (color) => {
+            let n = parseInt(color.substring(1), 16)
+            if (color.length === 4)
+                n = ((n & 0xF00) * 0x1100) | ((n & 0x0F0) * 0x110) | ((n & 0x00F) * 0x11)
+            return [ ((n >> 16) & 0xFF) / 255, ((n >> 8) & 0xFF) / 255, (n & 0xFF) / 255 ]
+        }
+
+        /*  convert between gamma-encoded sRGB channels and linear light (as in the API)  */
         const toLinear = (c) =>
             c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+        const toGamma = (c) => {
+            const abs = Math.abs(c)
+            return abs > 0.0031308 ? (Math.sign(c) || 1) * (1.055 * Math.pow(abs, 1 / 2.4) - 0.055) : c * 12.92
+        }
 
-        /*  convert sRGB channels 0..1 into OKLCH chroma and hue (in degrees)  */
-        const rgbToCH = (rgb) => {
+        /*  convert sRGB channels 0..1 into OKLCH lightness, chroma, and hue (in degrees)  */
+        const rgbToLCH = (rgb) => {
             const [ r, g, b ] = rgb.map(toLinear)
             const l_ = Math.cbrt(0.412221469470763  * r + 0.5363325372617348 * g + 0.0514459932675022 * b)
             const m_ = Math.cbrt(0.2119034958178252 * r + 0.6806995506452344 * g + 0.1073969535369406 * b)
             const s_ = Math.cbrt(0.0883024591900564 * r + 0.2817188391361215 * g + 0.6299787016738222 * b)
             const oa = 1.9779985324311684 * l_ - 2.4285922420485799 * m_ + 0.450593709617411  * s_
             const ob = 0.0259040424655478 * l_ + 0.7827717124575296 * m_ - 0.8086757549230774 * s_
-            return [ Math.sqrt(oa * oa + ob * ob), ((Math.atan2(ob, oa) * 180 / Math.PI) + 360) % 360 ]
+            const L  = 0.210454268309314  * l_ + 0.7936177747023054 * m_ - 0.0040720430116193 * s_
+            return [ L, Math.sqrt(oa * oa + ob * ob), ((Math.atan2(ob, oa) * 180 / Math.PI) + 360) % 360 ]
         }
 
-        /*  determine the OKLCH hue (in degrees) of a hex color  */
-        const hexToHue = (color) => {
-            let n = parseInt(color.substring(1), 16)
-            if (color.length === 4)
-                n = ((n & 0xF00) * 0x1100) | ((n & 0x0F0) * 0x110) | ((n & 0x00F) * 0x11)
-            return rgbToCH([ ((n >> 16) & 0xFF) / 255, ((n >> 8) & 0xFF) / 255, (n & 0xFF) / 255 ])[1]
+        /*  convert OKLCH values into sRGB channels (as in the API)  */
+        const oklchToRGB = (l, c, h) => {
+            const oa = c ? c * Math.cos((h / 180) * Math.PI) : 0
+            const ob = c ? c * Math.sin((h / 180) * Math.PI) : 0
+            const l_ = Math.pow(l + 0.3963377773761749 * oa + 0.2158037573099136 * ob, 3)
+            const m_ = Math.pow(l - 0.1055613458156586 * oa - 0.0638541728258133 * ob, 3)
+            const s_ = Math.pow(l - 0.0894841775298119 * oa - 1.2914855480194092 * ob, 3)
+            return [
+                toGamma( 4.0767416360759574 * l_ - 3.3077115392580616 * m_ + 0.2309699031821044 * s_),
+                toGamma(-1.2684379732850317 * l_ + 2.6097573492876887 * m_ - 0.3413193760026573 * s_),
+                toGamma(-0.0041960761386756 * l_ - 0.7034186179359362 * m_ + 1.7076146940746117 * s_)
+            ]
+        }
+
+        /*  format OKLCH values as "#rrggbb", reducing the chroma just enough to re-enter
+            the sRGB gamut (with the same bisection as the API, so the colors match exactly)  */
+        const clampEpsilon = 0.4 / Math.pow(2, 13)
+        const inGamut = (rgb) => rgb.every((v) => v >= 0 && v <= 1)
+        const formatOKLCH = (l, c, h) => {
+            let rgb = oklchToRGB(l, c, h)
+            if (!inGamut(rgb)) {
+                rgb = oklchToRGB(l, 0, h)
+                if (inGamut(rgb)) {
+                    let start = 0
+                    let end   = c
+                    let good  = 0
+                    while (end - start > clampEpsilon) {
+                        const mid = start + (end - start) * 0.5
+                        rgb = oklchToRGB(l, mid, h)
+                        if (inGamut(rgb)) {
+                            good  = mid
+                            start = mid
+                        }
+                        else
+                            end = mid
+                    }
+                    if (!inGamut(rgb))
+                        rgb = oklchToRGB(l, good, h)
+                }
+            }
+            return formatHex(rgb.map((v) => Math.max(0, Math.min(1, v || 0))))
         }
 
         /*  signed difference of two hues (in degrees), within -180..180  */
         const hueDiff = (h1, h2) =>
             ((((h1 - h2) % 360) + 540) % 360) - 180
+
+        /*  the 16 ANSI system colors (with the canonical xterm values, as in the API)  */
+        const ansi16 = [
+            [ "black",       "#000000" ], [ "red",           "#cd0000" ],
+            [ "green",       "#00cd00" ], [ "yellow",        "#cdcd00" ],
+            [ "blue",        "#0000ee" ], [ "magenta",       "#cd00cd" ],
+            [ "cyan",        "#00cdcd" ], [ "white",         "#e5e5e5" ],
+            [ "brightBlack", "#7f7f7f" ], [ "brightRed",     "#ff0000" ],
+            [ "brightGreen", "#00ff00" ], [ "brightYellow",  "#ffff00" ],
+            [ "brightBlue",  "#5c5cff" ], [ "brightMagenta", "#ff00ff" ],
+            [ "brightCyan",  "#00ffff" ], [ "brightWhite",   "#ffffff" ]
+        ]
+
+        /*  the 256 ANSI colors (with the canonical xterm values, as in the API): the 16 system
+            colors, the 6x6x6 color cube with the channel levels 0, 95, 135, ..., 255,
+            and the greys 8, 18, ..., 238  */
+        const ansi256 = Array.from({ length: 256 }, (_, i) => {
+            if (i < 16)
+                return ansi16[i][1]
+            const level = (k) => (k ? 55 + 40 * k : 0) / 255
+            if (i < 232)
+                return formatHex([ level(Math.floor((i - 16) / 36)), level(Math.floor((i - 16) / 6) % 6), level((i - 16) % 6) ])
+            const v = (8 + 10 * (i - 232)) / 255
+            return formatHex([ v, v, v ])
+        })
+
+        /*  the lower-case ANSI color names onto their index (as in the API)  */
+        const ansiNames = new Map([ [ "gray", 8 ], [ "grey", 8 ] ])
+        for (let i = 0; i < 8; i++) {
+            ansiNames.set(ansi16[i][0], i)
+            ansiNames.set(`bright${ansi16[i][0]}`, i + 8)
+            ansiNames.set(`${ansi16[i][0]}bright`, i + 8)
+        }
+
+        /*  resolve a color (hex value, ANSI color index, or ANSI color name) into a hex value (or null)  */
+        const resolveColor = (color) => {
+            const s = String(color).trim()
+            if (hexPattern.test(s))
+                return s
+            if (indexPattern.test(s))
+                return ansi256[parseInt(s, 10)]
+            const i = ansiNames.get(s.toLowerCase())
+            return i !== undefined ? ansi256[i] : null
+        }
 
         /*  the rendered pixels of the hue circle (kept outside of Vue reactivity)  */
         let wheelImage = null
@@ -228,41 +798,142 @@
         const app = Vue.createApp({
             data () {
                 return {
-                    size:      320,
+                    size:      380,
                     neutral:   "#999999",
                     accent:    "#336699",
                     shades:    16,
                     chromatic: 2,
                     threshold: 0.04,
+                    shift:     22,
                     lightness: 50,
-                    hue:       0,
-                    sat:       0
+                    hue:       88,
+                    sat:       0.89,
+                    locked:    false,
+                    mode:      "target",
+                    preview:   null,
+                    tip:       null
                 }
             },
             computed: {
+                /*  the grey threshold and the hue shift as numbers (NaN if not given)  */
+                greyThreshold () {
+                    return this.threshold === "" ? NaN : Number(this.threshold)
+                },
+                hueShift () {
+                    return this.shift === "" ? NaN : Number(this.shift)
+                },
+
+                /*  the palette options  */
+                options () {
+                    return {
+                        neutral:   this.neutral.trim(),
+                        accent:    this.accent.trim(),
+                        shades:    Number(this.shades),
+                        chromatic: Number(this.chromatic),
+                        threshold: this.greyThreshold,
+                        shift:     this.hueShift
+                    }
+                },
+
+                /*  the error message per option (empty if valid), as reported by the API  */
+                errors () {
+                    const errors = {}
+                    for (const [ key, value ] of Object.entries(this.options)) {
+                        try {
+                            Quantone.quantone({ [key]: value }, "#000000")
+                            errors[key] = ""
+                        }
+                        catch (ex) {
+                            errors[key] = ex.message
+                        }
+                    }
+                    return errors
+                },
+
                 /*  the input color at the selected position of the hue circle  */
-                input () {
+                wheelInput () {
                     return formatHex(hslToRGB(this.hue, this.sat, this.lightness / 100))
                 },
 
-                /*  the grey threshold as a number (NaN if not given)  */
-                greyThreshold () {
-                    return this.threshold === "" ? NaN : Number(this.threshold)
+                /*  the input color of the mapping: the hovered ANSI color, or the one of the hue circle  */
+                input () {
+                    return this.preview !== null ? ansi256[this.preview] : this.wheelInput
                 },
 
                 /*  the palette color the input color is mapped onto (or null on invalid parameters)  */
                 target () {
-                    try {
-                        return Quantone.quantone({
-                            neutral:   this.neutral.trim(),
-                            accent:    this.accent.trim(),
-                            shades:    Number(this.shades),
-                            chromatic: Number(this.chromatic),
-                            threshold: this.greyThreshold
-                        }, this.input)
-                    }
-                    catch {
+                    return this.map(this.preview !== null ? this.preview : this.input)
+                },
+
+                /*  the OKLCH distance between the input and the target color  */
+                deltas () {
+                    if (this.target === null)
                         return null
+                    const [ iL, iC, iH ] = rgbToLCH(hexToRGB(this.input))
+                    const [ tL, tC, tH ] = rgbToLCH(hexToRGB(this.target))
+                    const sign = (v, d) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d)
+                    return {
+                        l: sign(tL - iL, 2),
+                        c: sign(tC - iC, 2),
+                        h: iC < 0.02 || tC < 0.02 ? "–" : sign(hueDiff(tH, iH), 0) + "°"
+                    }
+                },
+
+                /*  the palette ramps (derived exactly like the API, which does not expose them)  */
+                ramps () {
+                    if (Object.values(this.errors).some((error) => error !== ""))
+                        return null
+                    const shades    = Number(this.shades)
+                    const chromatic = Number(this.chromatic)
+                    const [ al, ac, ah ] = rgbToLCH(hexToRGB(resolveColor(this.accent)))
+                    const [ , nc, nh ]   = rgbToLCH(hexToRGB(resolveColor(this.neutral)))
+                    return Array.from({ length: 1 + chromatic }, (_, i) => {
+                        let c    = ac
+                        let h    = ah
+                        let grey = ac < 0.01
+                        if (i === 0) {
+                            c    = nc
+                            h    = nh
+                            grey = nc < 0.01
+                        }
+                        else if (i > 1)
+                            [ , c, h ] = rgbToLCH(hexToRGB(formatOKLCH(al, ac, (ah + (i - 1) * 360 / chromatic) % 360)))
+                        const from = grey ? 0 : 0.2
+                        const to   = grey ? 1 : 0.9
+                        return {
+                            name:   i === 0 ? "neutral" : `segment ${i}`,
+                            colors: Array.from({ length: shades }, (_, s) =>
+                                formatOKLCH(from + ((to - from) * (s / (shades - 1))), c, h))
+                        }
+                    })
+                },
+
+                /*  the palette slot of the target color (the ramp cell nearest to it)  */
+                slot () {
+                    if (this.ramps === null || this.target === null)
+                        return null
+                    const t = hexToRGB(this.target)
+                    let best = null
+                    this.ramps.forEach((ramp, r) => ramp.colors.forEach((color, s) => {
+                        const d = hexToRGB(color).reduce((sum, v, k) => sum + (v - t[k]) ** 2, 0)
+                        if (best === null || d < best.d)
+                            best = { ramp: r, shade: s, d }
+                    }))
+                    return best
+                },
+
+                /*  the 256 ANSI colors and the palette colors they are mapped onto  */
+                ansi256 () {
+                    return ansi256.map((input, index) =>
+                        ({ index, input, name: index < 16 ? ansi16[index][0] : "", target: this.map(index) }))
+                },
+
+                /*  the position of the selection marker on the hue circle  */
+                marker () {
+                    const radius = this.size / 2
+                    return {
+                        x: radius + Math.cos((this.hue / 180) * Math.PI) * this.sat * radius,
+                        y: radius + Math.sin((this.hue / 180) * Math.PI) * this.sat * radius
                     }
                 }
             },
@@ -270,12 +941,33 @@
                 lightness () { this.drawWheel() },
                 accent    () { this.drawOverlay() },
                 chromatic () { this.drawOverlay() },
-                threshold () { this.drawOverlay() }
+                threshold () { this.drawOverlay() },
+                shift     () { this.drawOverlay() }
             },
             mounted () {
                 this.drawWheel()
             },
             methods: {
+                /*  map a color onto the palette (or null on invalid parameters)  */
+                map (color) {
+                    try {
+                        return Quantone.quantone(this.options, color)
+                    }
+                    catch {
+                        return null
+                    }
+                },
+
+                /*  a value as percentage of a range (for the slider progress fill)  */
+                percent (value, min, max) {
+                    return Number.isFinite(value) ? `${Math.max(0, Math.min(100, (value - min) / (max - min) * 100))}%` : "0%"
+                },
+
+                /*  resolve a parameter color into a hex value (or null)  */
+                resolve (color) {
+                    return resolveColor(color)
+                },
+
                 /*  render the hue circle: hue along the angle, saturation along the radius  */
                 drawWheel () {
                     const ctx    = this.$refs.wheel.getContext("2d")
@@ -312,14 +1004,14 @@
                     const rings  = 80
                     ctx.putImageData(wheelImage, 0, 0)
 
-                    /*  helper: stroke a path as a white line on a dark halo  */
-                    const stroke = (path) => {
-                        ctx.lineWidth   = 3
+                    /*  helper: stroke a path as a (by default white) line on a dark halo  */
+                    const stroke = (path, color = "#ffffff", width = 1) => {
+                        ctx.lineWidth   = width + 2
                         ctx.strokeStyle = "rgba(0, 0, 0, 0.5)"
                         path()
                         ctx.stroke()
-                        ctx.lineWidth   = 1
-                        ctx.strokeStyle = "#ffffff"
+                        ctx.lineWidth   = width
+                        ctx.strokeStyle = color
                         path()
                         ctx.stroke()
                     }
@@ -337,22 +1029,23 @@
                     ]
 
                     /*  grey threshold boundary: per angle, the saturation where the OKLCH chroma
-                        reaches the threshold (determined by bisection)  */
+                        reaches the threshold (determined by bisection), drawn dotted  */
                     const threshold = this.greyThreshold
                     const valid     = Number.isFinite(threshold) && threshold >= 0
                     if (valid) {
+                        ctx.setLineDash([ 2, 2 ])
                         stroke(() => {
                             ctx.beginPath()
                             for (let t = 0; t <= steps; t++) {
                                 const a = (t % steps) * 360 / steps
                                 let lo = 0
                                 let hi = 1
-                                if (rgbToCH(hslToRGB(a, 1, l))[0] < threshold)
+                                if (rgbToLCH(hslToRGB(a, 1, l))[1] < threshold)
                                     lo = 1
                                 else {
                                     for (let k = 0; k < 16; k++) {
                                         const mid = (lo + hi) / 2
-                                        if (rgbToCH(hslToRGB(a, mid, l))[0] < threshold)
+                                        if (rgbToLCH(hslToRGB(a, mid, l))[1] < threshold)
                                             lo = mid
                                         else
                                             hi = mid
@@ -364,25 +1057,31 @@
                                 else
                                     ctx.lineTo(x, y)
                             }
-                        })
+                        }, "#ffffff", 1.5)
+                        ctx.setLineDash([])
                     }
 
                     /*  divider lines between the hue segments: per ring of saturation, the angle
                         where the OKLCH hue crosses a segment border (from the threshold outwards),
-                        skipped for segments narrower than two sampling steps (which would stall the UI)  */
-                    const accent    = this.accent.trim()
+                        skipped for segments narrower than two sampling steps (which would stall the UI),
+                        plus, for a hue shift, the shifted segment borders (as orange lines)  */
+                    const accent    = resolveColor(this.accent)
                     const chromatic = Number(this.chromatic)
-                    if (hexPattern.test(accent) && Number.isInteger(chromatic) && chromatic > 1 && chromatic <= steps / 2) {
+                    const shift     = this.hueShift
+                    const shifted   = Number.isFinite(shift) && shift !== 0 && shift >= -180 && shift <= 180
+                    if (accent !== null && Number.isInteger(chromatic) && chromatic > 1 && chromatic <= steps / 2) {
                         const width   = 360 / chromatic
-                        const base    = hexToHue(accent)
+                        const base    = rgbToLCH(hexToRGB(accent))[2]
                         const borders = Array.from({ length: chromatic }, (_, i) => base + (i + 0.5) * width)
+                        if (shifted)
+                            borders.push(...borders.map((border) => border - shift))
                         const lines   = borders.map(() => [])
                         const C = new Float64Array(steps)
                         const H = new Float64Array(steps)
                         for (let k = 1; k <= rings; k++) {
                             const s = k / rings
                             for (let t = 0; t < steps; t++)
-                                [ C[t], H[t] ] = rgbToCH(hslToRGB(t * 360 / steps, s, l))
+                                [ , C[t], H[t] ] = rgbToLCH(hslToRGB(t * 360 / steps, s, l))
                             borders.forEach((border, j) => {
                                 for (let t = 0; t < steps; t++) {
                                     const u  = (t + 1) % steps
@@ -400,7 +1099,7 @@
                                 }
                             })
                         }
-                        stroke(() => {
+                        const path = (lines) => () => {
                             ctx.beginPath()
                             for (const line of lines) {
                                 let started = false
@@ -425,17 +1124,83 @@
                                     ctx.lineTo(x, y)
                                 }
                             }
-                        })
+                        }
+                        stroke(path(lines.slice(0, chromatic)), "#ffffff", 2)
+                        if (shifted)
+                            stroke(path(lines.slice(chromatic)), "#ff9040", 2)
                     }
                 },
 
-                /*  select the input color at the mouse position (clamped to the circle)  */
+                /*  select the input color at a pointer position (clamped to the circle)  */
                 pick (ev) {
                     const radius = this.size / 2
                     const dx     = ev.offsetX - radius
                     const dy     = ev.offsetY - radius
                     this.hue = ((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360
                     this.sat = Math.min(1, Math.sqrt(dx * dx + dy * dy) / radius)
+                },
+
+                /*  follow the pointer, unless the selection is locked  */
+                move (ev) {
+                    if (!this.locked)
+                        this.pick(ev)
+                },
+
+                /*  lock the selection at the pointer position (or unlock it again)  */
+                press (ev) {
+                    if (!this.locked)
+                        this.pick(ev)
+                    this.locked = !this.locked
+                    this.$refs.wheel.focus()
+                },
+
+                /*  nudge the selection with the arrow keys (hue: left/right, saturation: up/down,
+                    larger steps with the shift key), and toggle the lock with Enter or Space  */
+                key (ev) {
+                    const step = ev.shiftKey ? 10 : 1
+                    if (ev.key === "ArrowLeft")
+                        this.hue = (this.hue - step + 360) % 360
+                    else if (ev.key === "ArrowRight")
+                        this.hue = (this.hue + step) % 360
+                    else if (ev.key === "ArrowUp")
+                        this.sat = Math.min(1, this.sat + step / 100)
+                    else if (ev.key === "ArrowDown")
+                        this.sat = Math.max(0, this.sat - step / 100)
+                    else if (ev.key === "Enter" || ev.key === " ") {
+                        this.locked = !this.locked
+                        ev.preventDefault()
+                        return
+                    }
+                    else
+                        return
+                    this.locked = true
+                    ev.preventDefault()
+                },
+
+                /*  the style of an ANSI color cell in the current view mode  */
+                cellStyle (entry) {
+                    const target = entry.target ?? "transparent"
+                    if (this.mode === "input")
+                        return { backgroundColor: entry.input }
+                    else if (this.mode === "target")
+                        return { backgroundColor: target }
+                    return { background: `linear-gradient(to bottom, ${entry.input} 50%, ${target} 50%)` }
+                },
+
+                /*  load a hovered ANSI color into the mapping and show its tooltip  */
+                hover (entry, ev) {
+                    const section = this.$refs.ansi.getBoundingClientRect()
+                    const cell    = ev.target.getBoundingClientRect()
+                    this.preview = entry.index
+                    this.tip = {
+                        entry,
+                        x: Math.max(8, Math.min(section.width - 240, cell.left - section.left - 170)),
+                        y: cell.bottom - section.top + 8
+                    }
+                },
+                unhover () {
+                    this.preview = null
+                    this.tip     = null
                 },
 
                 /*  determine a readable text color for a background color  */

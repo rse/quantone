@@ -293,7 +293,7 @@ type Palette = {
     colors:    (string | undefined)[],  /*  palette colors, indexed ramp-major           */
     cache:     MappingCache             /*  most recently used mappings                  */
 }
-let palette: Palette | null = null
+let lastPalette: Palette | null = null
 
 /*  derive the palette of the options (validating them)  */
 const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: number, chromatic: number, threshold: number, shift: number): Palette => {
@@ -357,7 +357,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
     const chromatic = options.chromatic ?? defaultChromatic
     const threshold = options.threshold ?? defaultThreshold
     const shift     = options.shift     ?? defaultShift
-    let p = palette
+    let p = lastPalette
     if (p === null
         || p.neutral   !== neutral
         || p.accent    !== accent
@@ -365,7 +365,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
         || p.chromatic !== chromatic
         || p.threshold !== threshold
         || p.shift     !== shift)
-        p = palette = derivePalette(neutral, accent, shades, chromatic, threshold, shift)
+        p = lastPalette = derivePalette(neutral, accent, shades, chromatic, threshold, shift)
 
     /*  look up the mapping cache in O(1)  */
     let result = p.cache.get(color)
@@ -406,7 +406,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
 
 /*  render the palette of the options as CSS custom properties of a ":root" block
     (as in @rse/mrcs), named "--<prefix>-neutral-<M>" and "--<prefix>-accent<N>-<M>"  */
-export function colorscheme (options: Pick<QuantoneOptions, "neutral" | "accent" | "shades" | "chromatic">, prefix: string = defaultPrefix): string {
+export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "shades" | "chromatic">, prefix: string = defaultPrefix): string {
     if (!prefixPattern.test(prefix))
         throw new Error(`invalid prefix "${prefix}" (expected characters "a-z", "A-Z", "0-9", "_", or "-")`)
     const p = derivePalette(

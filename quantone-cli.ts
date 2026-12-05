@@ -24,8 +24,8 @@
 */
 
 /*  import dependencies  */
-import { Command }                                     from "commander"
-import { quantone, colorscheme, type QuantoneOptions } from "./quantone-api.js"
+import { Command }                                 from "commander"
+import { quantone, palette, type QuantoneOptions } from "./quantone-api.js"
 
 /*  establish environment  */
 ;(async () => {
@@ -39,17 +39,17 @@ import { quantone, colorscheme, type QuantoneOptions } from "./quantone-api.js"
         .option("-c, --chromatic <count>",  "number of chromatic hue segments, >= 1 (default: 2)", Number)
         .option("-t, --threshold <chroma>", "OKLCH chroma below which a color maps onto the neutral ramp (default: 0.04)", Number)
         .option("-S, --shift <degrees>",    "OKLCH hue rotation of the source colors, -180..180 (default: 22)", Number)
-        .option("-C, --scheme [prefix]",    "print the palette as CSS custom properties with a name prefix (default: \"quantone\")")
+        .option("-p, --palette [prefix]",   "print the palette as CSS custom properties with a name prefix (default: \"quantone\")")
         .argument("[color...]", "true colors to map (\"#RRGGBB\", \"#RGB\", ANSI color index 0-255, or ANSI color name)")
         .showHelpAfterError()
         .parse()
-    const { scheme, ...options } = program.opts<QuantoneOptions & { scheme?: string | true }>()
-    if (scheme === undefined && program.args.length === 0)
-        throw new Error("neither colors nor option \"--scheme\" given")
+    const { palette: prefix, ...options } = program.opts<QuantoneOptions & { palette?: string | true }>()
+    if (prefix === undefined && program.args.length === 0)
+        throw new Error("neither colors nor option \"--palette\" given")
 
     /*  print the palette as CSS custom properties  */
-    if (scheme !== undefined)
-        process.stdout.write(colorscheme(options, scheme === true ? undefined : scheme))
+    if (prefix !== undefined)
+        process.stdout.write(palette(options, prefix === true ? undefined : prefix))
 
     /*  map every color onto the palette  */
     for (const color of program.args)

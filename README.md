@@ -16,7 +16,7 @@ Abstract
 
 **Quantone** is a small and fast color quantizer, designed by *Dr. Ralf
 S. Engelschall*. It maps an arbitrary true color onto a fixed palette
-of just a few toned color ramps: one *neutral* ramp and *N* chromatic
+of just a few toned color ramps: one *neutral* ramp and multiple chromatic
 ramps, each with the same number of *shades*. This way, the colors of
 an application, a terminal program, a website, or a diagram can be
 reduced to an unobtrusive and uniform color scheme.
@@ -112,12 +112,12 @@ for the number of shades per ramp (minimum: 2, default: 16),
 (minimum: 0, default: 0.04), and `-S`|`--shift <degrees>` for the
 **OKLCH** hue rotation of the source colors (range: -180...180, default: 22).
 
-With `-C`|`--scheme [<prefix>]`, the entire palette is additionally printed
-as CSS custom properties (see `colorscheme()` below), where the colors
+With `-p`|`--palette [<prefix>]`, the entire palette is additionally printed
+as CSS custom properties (see `palette()` below), where the colors
 to map then become optional:
 
 ```sh
-$ quantone --shades 3 --chromatic 1 --scheme qt
+$ quantone --shades 3 --chromatic 1 --palette qt
 :root {
     --qt-neutral-1: #000000;
     --qt-neutral-2: #636363;
@@ -157,7 +157,7 @@ quantone({}, 208)
 quantone({}, "brightCyan")
 ```
 
-Additionally, the function `colorscheme(options, prefix)` renders the
+Additionally, the function `palette(options, prefix)` renders the
 entire palette of the options `neutral`, `accent`, `shades`, and `chromatic`
 as CSS custom properties of a `:root` block, like the `root` format of
 **MRCS**. The colors are named `--<prefix>-neutral-<M>` and
@@ -166,10 +166,10 @@ shades (dark to light), both from 1. The prefix defaults to `quantone`,
 and an empty prefix omits the `<prefix>-` part:
 
 ```ts
-import { colorscheme } from "quantone"
+import { palette } from "quantone"
 
 /*  render the default palette as CSS custom properties  */
-colorscheme({})
+palette({})
 /*  ":root {\n    --quantone-neutral-1: #000000;\n    [...]\n}\n"  */
 ```
 
@@ -183,7 +183,7 @@ click locks the selection and the arrow keys nudge it. It shows the source and
 the palette color side by side, their **OKLCH** distance, and all palette ramps
 with their RGB base colors and the selected shade. Below the mapping, it shows
 the corresponding `quantone()` call of the current mapping and its result,
-and below that, the `colorscheme()` call of the current palette (with a
+and below that, the `palette()` call of the current palette (with a
 configurable prefix) and its resulting CSS custom properties, each switchable
 between the API call and the equivalent CLI call.
 

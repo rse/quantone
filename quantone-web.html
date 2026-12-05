@@ -498,18 +498,28 @@
                 height: 17px;
             }
 
-            /*  header: logo on the left, API call flushed right  */
+            /*  header: logo on the left, description flushed right
+                (both within the width of the three main columns)  */
             .header {
                 display: flex;
                 flex-wrap: wrap;
                 justify-content: space-between;
-                align-items: flex-start;
+                align-items: flex-end;
                 gap: 24px 32px;
-                max-width: 1400px;
+                max-width: 1085px;
                 margin-bottom: 24px;
             }
             .header h1 {
                 margin: 0;
+            }
+            .header .about {
+                max-width: 480px;
+                color: #d0d0d0;
+                font-size: 10pt;
+                line-height: 1.45;
+            }
+            .header .about strong {
+                color: #ffffff;
             }
             .api pre {
                 margin: 0;
@@ -539,9 +549,17 @@
     </head>
     <body>
         <div id="app">
-            <!--  header: logo  -->
+            <!--  header: logo and description  -->
             <div class="header">
                 <h1><img src="quantone-logo-dark.svg" alt="Quantone"/></h1>
+                <div class="about">
+                    <strong>Quantone</strong> is a small and fast color quantizer, designed by <em>Dr. Ralf
+                    S. Engelschall</em>. It maps an arbitrary true color onto a fixed palette
+                    of just a few toned color ramps: one <em>neutral</em> ramp and multiple chromatic
+                    ramps, each with the same number of <em>shades</em>. This way, the colors of
+                    an application, a terminal program, a website, or a diagram can be
+                    reduced to an unobtrusive and uniform color scheme.
+                </div>
             </div>
 
             <div class="main">
@@ -741,7 +759,7 @@
                     <!--  call of the current color scheme (as API call in TypeScript notation, or as CLI call)  -->
                     <section class="api">
                         <div class="head">
-                            <div class="heading">Color scheme</div>
+                            <div class="heading">Color palette</div>
                             <div class="toggle">
                                 <button v-for="t in [ 'API', 'CLI' ]" v-bind:key="t"
                                     v-bind:class="{ active: schemeTab === t }" v-on:click="schemeTab = t">{{ t }} call</button>
@@ -998,11 +1016,11 @@
                     const width  = Math.max(...keys.map((key) => key.length)) + 1
                     const tokens = [
                         { type: "keyword", text: "import" },
-                        { type: "",        text: " { colorscheme } " },
+                        { type: "",        text: " { palette } " },
                         { type: "keyword", text: "from" },
                         { type: "",        text: " " },
                         { type: "value",   text: "\"quantone\"" },
-                        { type: "",        text: "\ncolorscheme({\n" }
+                        { type: "",        text: "\npalette({\n" }
                     ]
                     keys.forEach((key, i) => {
                         tokens.push({ type: "",      text: `    ${(key + ":").padEnd(width)} ` })
@@ -1021,13 +1039,13 @@
                 },
                 schemeCli () {
                     const { neutral, accent, shades, chromatic } = this.options
-                    return this.cliCall(Object.entries({ neutral, accent, shades, chromatic, scheme: this.prefix.trim() }))
+                    return this.cliCall(Object.entries({ neutral, accent, shades, chromatic, palette: this.prefix.trim() }))
                 },
 
                 /*  the result of the color scheme API call (or null on invalid parameters)  */
                 scheme () {
                     try {
-                        return Quantone.colorscheme(this.options, this.prefix.trim())
+                        return Quantone.palette(this.options, this.prefix.trim())
                     }
                     catch {
                         return null
@@ -1037,7 +1055,7 @@
                 /*  the error message of the prefix (empty if valid), as reported by the API  */
                 prefixError () {
                     try {
-                        Quantone.colorscheme({ shades: 2, chromatic: 1 }, this.prefix.trim())
+                        Quantone.palette({ shades: 2, chromatic: 1 }, this.prefix.trim())
                         return ""
                     }
                     catch (ex) {

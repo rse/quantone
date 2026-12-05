@@ -7,8 +7,22 @@ ChangeLog
 
 - IMPROVEMENT [othr]: web page: GitHub logo icon in header, linking to the GitHub repository
 - IMPROVEMENT [docs]: README: web page screenshot links to the web page
+- IMPROVEMENT [othr]: web page: declare the document language for accessibility tools and load the web fonts faster with a single request
+- IMPROVEMENT [othr]: web page: load the Vue bundle from the CDN with a Subresource Integrity hash, so a tampered bundle is refused
+- BUGFIX [code, docs]: **BREAKING**: CLI: the palette prefix moved from "--palette [prefix]" to "-P|--prefix <prefix>", as the optional value swallowed the first color
 - BUGFIX [othr]: web page: highlight the palette slot by the ramp and shade the API selects, instead of the nearest color (wrong cell on duplicate colors)
 - BUGFIX [othr]: web page: keep showing the palette ramps when only the grey threshold or the hue shift is invalid
+- BUGFIX [code]: API: "palette()" no longer fails with a RangeError for very large "shades" or "chromatic" values
+- BUGFIX [code]: API: reject palettes of more than 2^24 colors with a clear error instead of a RangeError or a near-endless computation
+- BUGFIX [code]: CLI: reject empty or malformed numeric option values, reporting the given value instead of "NaN"
+- BUGFIX [code]: CLI: emit no partial palette output when a color mapping fails
+- BUGFIX [othr]: web page: treat empty "shades"/"chromatic" fields as not given instead of as "0"
+- BUGFIX [othr]: web page: validate the palette size limit on "shades" and "chromatic" combined, instead of against the other's default
+- BUGFIX [code]: CLI: validate "--threshold" and "--shift" also when only the palette is printed
+- BUGFIX [othr]: web page: number the palette shades from 1, like the generated CSS custom properties
+- UPDATE [code, docs, othr]: changed the default hue "shift" from 22 to 34 degrees (API, CLI, and web page)
+- CLEANUP [code]: API: minor code cleanups (dead store, nullish assignment, redundant type annotation)
+- REFACTOR [othr]: web page: deduplicated the CSS of the ANSI color grids and factored the hue circle color math out of the overlay drawing, plus minor code cleanups
 
 0.9.3 (2026-12-06)
 ------------------

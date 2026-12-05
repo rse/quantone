@@ -47,7 +47,7 @@ reduced to an unobtrusive and uniform color scheme.
    (default: 0.04) counts as (almost) achromatic and maps onto the
    neutral ramp. Every other source color maps onto the ramp of the
    segment its hue falls into, after its **OKLCH** hue was rotated by the
-   *shift* (default: 22 degrees), which shifts the tones of all source
+   *shift* (default: 34 degrees), which shifts the tones of all source
    colors without changing their lightness and chroma.
 
 4. *Shade Selection*:
@@ -112,14 +112,15 @@ for the number of shades per ramp (minimum: 2, default: 16),
 (minimum: 1, default: 2), `-t`|`--threshold <chroma>` for the
 **OKLCH** chroma below which a color maps onto the neutral ramp
 (minimum: 0, default: 0.04), and `-S`|`--shift <degrees>` for the
-**OKLCH** hue rotation of the source colors (range: -180...180, default: 22).
+**OKLCH** hue rotation of the source colors (range: -180...180, default: 34).
 
-With `-p`|`--palette [<prefix>]`, the entire palette is additionally printed
+With `-p`|`--palette`, the entire palette is additionally printed
 as CSS custom properties (see `palette()` below), where the colors
-to map then become optional:
+to map then become optional. Their name prefix is given with
+`-P`|`--prefix <prefix>` (default: `quantone`), which implies `--palette`:
 
 ```sh
-$ quantone --shades 3 --chromatic 1 --palette qt
+$ quantone --shades 3 --chromatic 1 --palette --prefix qt
 :root {
     --qt-neutral-1: #000000;
     --qt-neutral-2: #636363;

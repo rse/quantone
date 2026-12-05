@@ -35,7 +35,7 @@ export type QuantoneOptions = {
     threshold?: number,         /*  OKLCH chroma below which a source color maps onto
                                     the neutral ramp, >= 0             (default: 0.04)       */
     shift?:     number          /*  OKLCH hue rotation of a source color,
-                                    in degrees, -180..180              (default: 22)         */
+                                    in degrees, -180..180              (default: 34)         */
 }
 
 /*  option defaults  */
@@ -44,7 +44,7 @@ const defaultAccent    = "#336699"
 const defaultShades    = 16
 const defaultChromatic = 2
 const defaultThreshold = 0.04
-const defaultShift     = 22
+const defaultShift     = 34
 const defaultPrefix    = "quantone"
 
 /*  ramp generation constants (as in @rse/mrcs)  */
@@ -101,7 +101,7 @@ const parseColor = (color: QuantoneColor, what: string) => {
     }
     else {
         /*  resolve an ANSI color index or name onto its index  */
-        let i = -1
+        let i: number
         if (typeof color === "number")
             i = color
         else if (indexPattern.test(color))
@@ -126,6 +126,8 @@ const parseColor = (color: QuantoneColor, what: string) => {
         else
             n = (8 + 10 * (i - 232)) * 0x010101
     }
+
+    /*  store the RGB value into the sRGB registers  */
     R = ((n >> 16) & 0xFF) / 255
     G = ((n >>  8) & 0xFF) / 255
     B = ( n        & 0xFF) / 255
@@ -202,6 +204,8 @@ const formatOKLCH = (l: number, c: number, h: number) => {
                 oklchToRGB(l, good, h)
         }
     }
+
+    /*  format the clamped sRGB registers as "#rrggbb"  */
     const r = Math.round(Math.max(0, Math.min(1, R || 0)) * 255)
     const g = Math.round(Math.max(0, Math.min(1, G || 0)) * 255)
     const b = Math.round(Math.max(0, Math.min(1, B || 0)) * 255)
@@ -301,6 +305,8 @@ const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: nu
         throw new Error(`invalid number of shades "${shades}" (expected integer >= 2)`)
     if (!Number.isInteger(chromatic) || chromatic < 1)
         throw new Error(`invalid number of chromatic segments "${chromatic}" (expected integer >= 1)`)
+    if ((1 + chromatic) * shades > 2 ** 24)
+        throw new Error(`invalid number of palette colors "${(1 + chromatic) * shades}" (expected at most ${2 ** 24})`)
     if (!Number.isFinite(threshold) || threshold < 0)
         throw new Error(`invalid grey threshold "${threshold}" (expected number >= 0)`)
     if (!Number.isFinite(shift) || shift < -180 || shift > 180)
@@ -394,7 +400,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
     const slot = index * p.shades + shade
     result = p.colors[slot]
     if (result === undefined) {
-        const ramp = p.ramps[index] ?? (p.ramps[index] = deriveRamp(p, index))
+        const ramp = p.ramps[index] ??= deriveRamp(p, index)
         const l = ramp.from + ((ramp.to - ramp.from) * (shade / (p.shades - 1)))
         result = p.colors[slot] = formatOKLCH(l, ramp.c, ramp.h)
     }
@@ -406,7 +412,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
 
 /*  render the palette of the options as CSS custom properties of a ":root" block
     (as in @rse/mrcs), named "--<prefix>-neutral-<M>" and "--<prefix>-accent<N>-<M>"  */
-export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "shades" | "chromatic">, prefix: string = defaultPrefix): string {
+export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "shades" | "chromatic">, prefix = defaultPrefix): string {
     if (!prefixPattern.test(prefix))
         throw new Error(`invalid prefix "${prefix}" (expected characters "a-z", "A-Z", "0-9", "_", or "-")`)
     const p = derivePalette(
@@ -429,7 +435,7 @@ export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "
     }
 
     /*  emit all colors, with the names padded to vertically align the values  */
-    const width = Math.max(...vars.map(([ name ]) => name.length))
+    const width = vars.reduce((w, [ name ]) => Math.max(w, name.length), 0)
     let css = ":root {\n"
     for (const [ name, color ] of vars)
         css += `    ${name.padEnd(width)} ${color};\n`

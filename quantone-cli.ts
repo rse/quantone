@@ -24,36 +24,50 @@
 */
 
 /*  import dependencies  */
-import { Command }                                 from "commander"
+import { Command, InvalidArgumentError }           from "commander"
 import { quantone, palette, type QuantoneOptions } from "./quantone-api.js"
 
 /*  establish environment  */
 ;(async () => {
+    /*  parse a decimal number option argument (strictly, unlike "Number")  */
+    const decimal = (value: string) => {
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value))
+            throw new InvalidArgumentError("expected a decimal number")
+        return Number(value)
+    }
+
     /*  parse command-line arguments  */
     const program = new Command()
         .name("quantone")
         .usage("[<options>] [<color> ...]")
         .option("-n, --neutral <color>",    "base color of the neutral ramp (default: \"#999999\")")
         .option("-a, --accent <color>",     "base color of the chromatic ramps (default: \"#336699\")")
-        .option("-s, --shades <count>",     "number of shades per ramp, >= 2 (default: 16)", Number)
-        .option("-c, --chromatic <count>",  "number of chromatic hue segments, >= 1 (default: 2)", Number)
-        .option("-t, --threshold <chroma>", "OKLCH chroma below which a color maps onto the neutral ramp (default: 0.04)", Number)
-        .option("-S, --shift <degrees>",    "OKLCH hue rotation of the source colors, -180..180 (default: 22)", Number)
-        .option("-p, --palette [prefix]",   "print the palette as CSS custom properties with a name prefix (default: \"quantone\")")
+        .option("-s, --shades <count>",     "number of shades per ramp, >= 2 (default: 16)", decimal)
+        .option("-c, --chromatic <count>",  "number of chromatic hue segments, >= 1 (default: 2)", decimal)
+        .option("-t, --threshold <chroma>", "OKLCH chroma below which a color maps onto the neutral ramp (default: 0.04)", decimal)
+        .option("-S, --shift <degrees>",    "OKLCH hue rotation of the source colors, -180..180 (default: 34)", decimal)
+        .option("-p, --palette",            "print the palette as CSS custom properties")
+        .option("-P, --prefix <prefix>",    "name prefix of the CSS custom properties, implies \"--palette\" (default: \"quantone\")")
         .argument("[color...]", "true colors to map (\"#RRGGBB\", \"#RGB\", ANSI color index 0-255, or ANSI color name)")
         .showHelpAfterError()
         .parse()
-    const { palette: prefix, ...options } = program.opts<QuantoneOptions & { palette?: string | true }>()
-    if (prefix === undefined && program.args.length === 0)
+    const { palette: show, prefix, ...options } = program.opts<QuantoneOptions & { palette?: true, prefix?: string }>()
+    const print = show === true || prefix !== undefined
+    if (!print && program.args.length === 0)
         throw new Error("neither colors nor option \"--palette\" given")
 
-    /*  print the palette as CSS custom properties  */
-    if (prefix !== undefined)
-        process.stdout.write(palette(options, prefix === true ? undefined : prefix))
+    /*  map every color onto the palette (before any output, to emit no partial output on errors),
+        or else validate all options with a dummy color, as "palette()" ignores some of them  */
+    const mappings = program.args.map((color) => quantone(options, color) + "\n")
+    if (mappings.length === 0)
+        quantone(options, "#000000")
 
-    /*  map every color onto the palette  */
-    for (const color of program.args)
-        process.stdout.write(quantone(options, color) + "\n")
+    /*  print the palette as CSS custom properties  */
+    if (print)
+        process.stdout.write(palette(options, prefix))
+
+    /*  print the mapped colors  */
+    process.stdout.write(mappings.join(""))
 })().catch((ex: unknown) => {
     process.stderr.write(`quantone: ERROR: ${ex instanceof Error ? ex.message : String(ex)}\n`)
     process.exitCode = 1

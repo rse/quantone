@@ -439,10 +439,6 @@
             .ansi .toggle button.active {
                 background-color: #4a90e2;
             }
-            .ansi .head .hint {
-                color: #8a8a8a;
-                font-size: 9pt;
-            }
             .ansi .body {
                 display: flex;
                 flex-direction: column;
@@ -646,7 +642,6 @@
                                 <button v-for="m in [ 'source', 'target', 'split' ]" v-bind:key="m"
                                     v-bind:class="{ active: mode === m }" v-on:click="mode = m">{{ m }}</button>
                             </div>
-                            <div class="hint">showing {{ mode }} colors — hover a cell to load it into the mapping, click it to lock it in the source</div>
                         </div>
                         <div class="body">
                             <div class="basics">

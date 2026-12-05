@@ -1,11 +1,15 @@
 
+<img src="https://raw.githubusercontent.com/rse/quantone/master/quantone-logo-light.svg" width="400" align="right" alt=""/>
+
 Quantone
 ========
 
 **Quantize True Colors onto a Toned Palette**
 
-<p/>
-<img src="https://nodei.co/npm/quantone.png?downloads=true&stars=true" alt=""/>
+[![NPM](https://nodei.co/npm/quantone.svg?downloads=true&stars=true)](https://nodei.co/npm/quantone/)
+
+[![github (author stars)](https://img.shields.io/github/stars/rse?logo=github&label=author%20stars&color=%233377aa)](https://github.com/rse)
+[![github (author followers)](https://img.shields.io/github/followers/rse?label=author%20followers&logo=github&color=%234477aa)](https://github.com/rse)
 
 Abstract
 --------

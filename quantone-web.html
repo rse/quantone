@@ -46,13 +46,13 @@
             h1 {
                 color: #ffffff;
                 font-size: 22pt;
-                margin: 0 0 8px 0;
+                margin: 0 0 24px 0;
             }
-            .intro {
-                color: #b8b8b8;
-                max-width: 36em;
-                margin: 0 0 32px 0;
-                line-height: 1.4;
+            h1 img {
+                display: block;
+                width: 360px;
+                max-width: 100%;
+                height: auto;
             }
             .heading {
                 color: #9a9a9a;
@@ -511,11 +511,7 @@
     </head>
     <body>
         <div id="app">
-            <h1>Quantone</h1>
-            <p class="intro">
-                Quantize true colors onto a toned palette. Pick a source color on the hue circle
-                (click to lock, arrow keys to nudge) and see the palette color it maps onto.
-            </p>
+            <h1><img src="quantone-logo-dark.svg" alt="Quantone"/></h1>
 
             <div class="main">
                 <!--  parameters, grouped, with units, ranges, and per-field errors  -->

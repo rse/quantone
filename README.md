@@ -52,12 +52,23 @@ reduced to an unobtrusive and uniform color scheme.
    colors without changing their lightness and chroma.
 
 4. *Shade Selection*:
-   The **OKLCH** lightness 0%...100% of the source color is rescaled onto
-   the lightness range of the selected ramp and rounded to the nearest
+   The **OKLCH** lightness 0%...100% of the source color is corrected by
+   the *gamma* (default: 1, where a gamma above 1 lightens and below 1
+   darkens the mid-tones, while black and white stay fixed), rescaled onto
+   the lightness range of the selected ramp, and rounded to the nearest
    of its K shades. This way, all shades are used and the lightness
    order of the source colors is preserved.
 
-5. *Lazy Calculation*:
+5. *Contrast Guard*:
+   Optionally, a source color is mapped in front of an already displayed
+   *back* color (like a text color in front of its background color).
+   If the **OKLCH** lightness difference of the selected shade to the back
+   color is below the *contrast* (default: 0%, i.e., disabled), the shade
+   is stepped away from the back color within the same ramp, first keeping
+   and then flipping its lightness polarity, until the contrast is reached
+   (or else the ramp end with the highest contrast is used).
+
+6. *Lazy Calculation*:
    Only the palette color a source color maps onto is calculated, on its
    first use only, and the derived values of the last palette options
    are memoized. Additionally, the 256 most recently used mappings are
@@ -116,8 +127,13 @@ lightness floor of the chromatic ramps (minimum: 0, default: 5),
 of the chromatic ramps (minimum: 0, default: 5, with floor plus ceiling
 below 100), `-t`|`--threshold <chroma>` for the
 **OKLCH** chroma below which a color maps onto the neutral ramp
-(minimum: 0, default: 0.02), and `-S`|`--shift <degrees>` for the
-**OKLCH** hue rotation of the source colors (range: -180...180, default: 34).
+(minimum: 0, default: 0.02), `-S`|`--shift <degrees>` for the
+**OKLCH** hue rotation of the source colors (range: -180...180, default: 34),
+`-g`|`--gamma <factor>` for the **OKLCH** lightness gamma of the source
+colors (above 0, default: 1), `-k`|`--contrast <percent>` for the
+minimum **OKLCH** lightness contrast to the back color (range: 0...100,
+default: 0), and `-b`|`--back <color>` for the back color of all source
+colors (as displayed, i.e., not mapped itself).
 
 With `-p`|`--palette`, the entire palette is additionally printed
 as CSS custom properties (see `palette()` below), where the colors
@@ -138,9 +154,10 @@ $ quantone --shades 3 --chromatic 1 --palette --prefix qt
 
 Alternatively, **Quantone** can be used programmatically via its
 TypeScript/JavaScript API, which provides the function
-`quantone(options, color)`. All options are optional and take the same
+`quantone(options, color, back)`. All options are optional and take the same
 defaults as the CLI. A color is a string, or a number for an ANSI color
-index. The result is always in the notation `#rrggbb`, and invalid
+index. The optional back color is used (and validated) only with a
+`contrast` above 0. The result is always in the notation `#rrggbb`, and invalid
 options or colors throw an `Error`:
 
 ```ts
@@ -163,6 +180,10 @@ quantone({
 /*  map ANSI colors onto the default palette  */
 quantone({}, 208)
 quantone({}, "brightCyan")
+
+/*  map a text color with lightened mid-tones and at least
+    30% lightness contrast to its displayed background color  */
+quantone({ gamma: 1.2, contrast: 30 }, "#000080", "#282c34")
 ```
 
 Additionally, the function `palette(options, prefix)` renders the

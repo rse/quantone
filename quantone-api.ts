@@ -38,8 +38,12 @@ export type QuantoneOptions = {
                                     chromatic ramps, in percent, >= 0  (default: 5)          */
     threshold?: number,         /*  OKLCH chroma below which a source color maps onto
                                     the neutral ramp, >= 0             (default: 0.02)       */
-    shift?:     number          /*  OKLCH hue rotation of a source color,
+    shift?:     number,         /*  OKLCH hue rotation of a source color,
                                     in degrees, -180..180              (default: 34)         */
+    gamma?:     number,         /*  OKLCH lightness gamma of a source color,
+                                    > 1 lightens, < 1 darkens, > 0     (default: 1)          */
+    contrast?:  number          /*  minimum OKLCH lightness contrast to a back color,
+                                    in percent, 0..100                 (default: 0)          */
 }
 
 /*  option defaults  */
@@ -51,6 +55,8 @@ const defaultFloor     = 5
 const defaultCeiling   = 5
 const defaultThreshold = 0.02
 const defaultShift     = 34
+const defaultGamma     = 1
+const defaultContrast  = 0
 const defaultPrefix    = "quantone"
 
 /*  ramp generation constants (as in @rse/mrcs)  */
@@ -297,6 +303,8 @@ type Palette = {
     ceiling:   number,
     threshold: number,
     shift:     number,
+    gamma:     number,
+    contrast:  number,
     width:     number,                  /*  hue width of a chromatic segment             */
     l:         number,                  /*  OKLCH of the accent color                    */
     c:         number,
@@ -311,7 +319,7 @@ type Palette = {
 const palettes: Palette[] = []
 
 /*  derive the palette of the options (validating them)  */
-const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: number, chromatic: number, floor: number, ceiling: number, threshold: number, shift: number): Palette => {
+const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: number, chromatic: number, floor: number, ceiling: number, threshold: number, shift: number, gamma: number, contrast: number): Palette => {
     if (!Number.isInteger(shades) || shades < 2)
         throw new Error(`invalid number of shades "${shades}" (expected integer >= 2)`)
     if (!Number.isInteger(chromatic) || chromatic < 1)
@@ -328,11 +336,15 @@ const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: nu
         throw new Error(`invalid grey threshold "${threshold}" (expected number >= 0)`)
     if (!Number.isFinite(shift) || shift < -180 || shift > 180)
         throw new Error(`invalid hue shift "${shift}" (expected number -180..180)`)
+    if (!Number.isFinite(gamma) || gamma <= 0)
+        throw new Error(`invalid lightness gamma "${gamma}" (expected number > 0)`)
+    if (!Number.isFinite(contrast) || contrast < 0 || contrast > 100)
+        throw new Error(`invalid lightness contrast "${contrast}" (expected number 0..100)`)
     parseColor(neutral, "neutral")
     parseColor(accent, "accent")
     rgbToOKLCH()
     return {
-        neutral, accent, shades, chromatic, floor, ceiling, threshold, shift,
+        neutral, accent, shades, chromatic, floor, ceiling, threshold, shift, gamma, contrast,
         width:  360 / chromatic,
         l:      L,
         c:      C,
@@ -371,8 +383,9 @@ const deriveRamp = (p: Palette, index: number): Ramp => {
     }
 }
 
-/*  map a true color onto the palette of the options  */
-export function quantone (options: QuantoneOptions, color: QuantoneColor): string {
+/*  map a true color onto the palette of the options
+    (with its lightness contrast to an optional, already displayed back color guarded)  */
+export function quantone (options: QuantoneOptions, color: QuantoneColor, back?: QuantoneColor): string {
     /*  resolve the options into the (memoized) palette  */
     const neutral   = options.neutral   ?? defaultNeutral
     const accent    = options.accent    ?? defaultAccent
@@ -382,6 +395,8 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
     const ceiling   = options.ceiling   ?? defaultCeiling
     const threshold = options.threshold ?? defaultThreshold
     const shift     = options.shift     ?? defaultShift
+    const gamma     = options.gamma     ?? defaultGamma
+    const contrast  = options.contrast  ?? defaultContrast
     let p: Palette | undefined
     let i = 0
     for (; i < palettes.length; i++) {
@@ -393,7 +408,9 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
             && q.floor     === floor
             && q.ceiling   === ceiling
             && q.threshold === threshold
-            && q.shift     === shift) {
+            && q.shift     === shift
+            && q.gamma     === gamma
+            && q.contrast  === contrast) {
             p = q
             break
         }
@@ -401,7 +418,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
 
     /*  keep the palette as the most recently used one (evicting the least recently used one)  */
     if (p === undefined) {
-        p = derivePalette(neutral, accent, shades, chromatic, floor, ceiling, threshold, shift)
+        p = derivePalette(neutral, accent, shades, chromatic, floor, ceiling, threshold, shift, gamma, contrast)
         if (palettes.length >= paletteMemoSize)
             palettes.pop()
         palettes.unshift(p)
@@ -411,11 +428,22 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
         palettes.unshift(p)
     }
 
-    /*  look up the mapping cache in O(1)  */
+    /*  look up the mapping cache in O(1)
+        (keyed by the source and back color if the back color is relevant)  */
+    const guard = back !== undefined && p.contrast > 0
+    const key   = guard ? `${color}\u0000${back}` : color
     const cache = p.cache ??= new MappingCache()
-    let result = cache.get(color)
+    let result = cache.get(key)
     if (result !== undefined)
         return result
+
+    /*  convert the back color into its OKLCH lightness (first, as the registers are shared)  */
+    let lb = 0
+    if (guard) {
+        parseColor(back, "back")
+        rgbToOKLCH()
+        lb = L
+    }
 
     /*  convert the source color into OKLCH  */
     parseColor(color, "source")
@@ -431,21 +459,47 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
         index = 1 + (Math.round((d < 0 ? d + 360 : d) / p.width) % p.chromatic)
     }
 
-    /*  select the shade: the source lightness 0..1 rescaled onto the
-        lightness range of the ramp and rounded to its nearest step  */
-    const shade = Math.round(Math.max(0, Math.min(1, L)) * (p.shades - 1))
+    /*  select the shade: the source lightness 0..1, gamma-corrected, rescaled
+        onto the lightness range of the ramp and rounded to its nearest step  */
+    let shade = Math.round(Math.max(0, Math.min(1, L)) ** (1 / p.gamma) * (p.shades - 1))
+
+    /*  derive the ramp on its first use only (after the last use of the shared registers)  */
+    const ramp = p.ramps[index] ??= deriveRamp(p, index)
+
+    /*  guard the lightness contrast to the back color: if too low, step the shade
+        away from the back color, first keeping and then flipping its lightness polarity,
+        until the contrast is reached (or else take the ramp end with the highest contrast)  */
+    if (guard) {
+        const last      = p.shades - 1
+        const min       = p.contrast / 100
+        const lightness = (s: number) => ramp.from + ((ramp.to - ramp.from) * (s / last))
+        const ls = lightness(shade)
+        if (Math.abs(ls - lb) < min) {
+            const dir = ls > lb || (ls === lb && lb < 0.5) ? 1 : -1
+            let found = -1
+            for (const d of [ dir, -dir ]) {
+                for (let s = shade + d; found < 0 && s >= 0 && s <= last; s += d)
+                    if (Math.abs(lightness(s) - lb) >= min)
+                        found = s
+                if (found >= 0)
+                    break
+            }
+            if (found < 0)
+                found = Math.abs(lightness(0) - lb) > Math.abs(lightness(last) - lb) ? 0 : last
+            shade = found
+        }
+    }
 
     /*  calculate the palette color on its first use only  */
     const slot = index * p.shades + shade
     result = p.colors[slot]
     if (result === undefined) {
-        const ramp = p.ramps[index] ??= deriveRamp(p, index)
         const l = ramp.from + ((ramp.to - ramp.from) * (shade / (p.shades - 1)))
         result = p.colors[slot] = formatOKLCH(l, ramp.c, ramp.h)
     }
 
     /*  remember the mapping in O(1)  */
-    cache.set(color, result)
+    cache.set(key, result)
     return result
 }
 
@@ -461,8 +515,8 @@ export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "
     const floor     = options.floor     ?? defaultFloor
     const ceiling   = options.ceiling   ?? defaultCeiling
 
-    /*  reuse the ramps and colors of a memoized palette (which neither the
-        grey threshold nor the hue shift affects), or derive a fresh palette  */
+    /*  reuse the ramps and colors of a memoized palette (which none of the mapping-only
+        options grey threshold, hue shift, gamma, and contrast affects), or derive a fresh palette  */
     const p = palettes.find((q) =>
         q.neutral      === neutral
         && q.accent    === accent
@@ -470,7 +524,7 @@ export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "
         && q.chromatic === chromatic
         && q.floor     === floor
         && q.ceiling   === ceiling) ??
-        derivePalette(neutral, accent, shades, chromatic, floor, ceiling, defaultThreshold, defaultShift)
+        derivePalette(neutral, accent, shades, chromatic, floor, ceiling, defaultThreshold, defaultShift, defaultGamma, defaultContrast)
 
     /*  determine all colors, ramp by ramp, with the shades from dark to light  */
     const head = prefix !== "" ? `--${prefix}-` : "--"

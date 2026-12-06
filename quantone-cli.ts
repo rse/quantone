@@ -48,19 +48,22 @@ import { quantone, palette, type QuantoneOptions } from "./quantone-api.js"
         .option("-C, --ceiling <percent>",  "OKLCH lightness inset below white of the chromatic ramps, >= 0 (default: 5)", decimal)
         .option("-t, --threshold <chroma>", "OKLCH chroma below which a color maps onto the neutral ramp (default: 0.02)", decimal)
         .option("-S, --shift <degrees>",    "OKLCH hue rotation of the source colors, -180..180 (default: 34)", decimal)
+        .option("-g, --gamma <factor>",     "OKLCH lightness gamma of the source colors, > 1 lightens, > 0 (default: 1)", decimal)
+        .option("-k, --contrast <percent>", "minimum OKLCH lightness contrast to the back color, 0..100 (default: 0)", decimal)
+        .option("-b, --back <color>",       "back color (as displayed) of the source colors for the contrast")
         .option("-p, --palette",            "print the palette as CSS custom properties")
         .option("-P, --prefix <prefix>",    "name prefix of the CSS custom properties, implies \"--palette\" (default: \"quantone\")")
         .argument("[color...]", "true colors to map (\"#RRGGBB\", \"#RGB\", ANSI color index 0-255, or ANSI color name)")
         .showHelpAfterError()
         .parse()
-    const { palette: show, prefix, ...options } = program.opts<QuantoneOptions & { palette?: true, prefix?: string }>()
+    const { palette: show, prefix, back, ...options } = program.opts<QuantoneOptions & { palette?: true, prefix?: string, back?: string }>()
     const print = show === true || prefix !== undefined
     if (!print && program.args.length === 0)
         throw new Error("neither colors nor option \"--palette\" given")
 
     /*  map every color onto the palette (before any output, to emit no partial output on errors),
         or else validate all options with a dummy color, as "palette()" ignores some of them  */
-    const mappings = program.args.map((color) => quantone(options, color) + "\n")
+    const mappings = program.args.map((color) => quantone(options, color, back) + "\n")
     if (mappings.length === 0)
         quantone(options, "#000000")
 

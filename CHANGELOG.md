@@ -2,6 +2,12 @@
 ChangeLog
 =========
 
+0.9.7 (2026-12-06)
+------------------
+
+- FEATURE [code, docs, othr]: new option "gamma" (API, CLI "-g|--gamma", and web page) for the OKLCH lightness gamma of the source colors (default: 1)
+- FEATURE [code, docs]: new option "contrast" and optional "back" color argument (API, CLI "-k|--contrast" and "-b|--back") for stepping the shade away from a too close back color
+
 0.9.6 (2026-12-06)
 ------------------
 

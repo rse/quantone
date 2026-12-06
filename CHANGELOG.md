@@ -2,6 +2,12 @@
 ChangeLog
 =========
 
+0.9.6 (2026-12-06)
+------------------
+
+- IMPROVEMENT [code]: API: memoize the 4 most recently used palettes, so calls alternating between option sets no longer re-derive their palette and lose their mapping cache
+- IMPROVEMENT [code]: API: "palette()" reuses the colors already derived for the same options and no longer allocates an unused mapping cache
+
 0.9.5 (2026-12-06)
 ------------------
 

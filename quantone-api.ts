@@ -62,6 +62,9 @@ const clampEpsilon  = 0.4 / Math.pow(2, 13)  /*  resolution of the chroma bisect
 /*  number of most recently used mappings kept in the mapping cache  */
 const cacheSize = 256
 
+/*  number of most recently used palettes kept in the palette memo  */
+const paletteMemoSize = 4
+
 /*  syntax of a hex color "#RRGGBB" or "#RGB"  */
 const hexPattern = /^#(?:[0-9a-fA-F]{3}){1,2}$/
 
@@ -284,7 +287,7 @@ class MappingCache {
 /*  a color ramp: its fixed chroma and hue (the "tone") and its lightness bounds  */
 type Ramp = { c: number, h: number, from: number, to: number }
 
-/*  the palette of the last options, whose ramps and colors are derived lazily  */
+/*  a palette of options, whose ramps and colors are derived lazily  */
 type Palette = {
     neutral:   QuantoneColor,           /*  option values (the memoization key)          */
     accent:    QuantoneColor,
@@ -301,9 +304,11 @@ type Palette = {
     grey:      boolean,                 /*  whether the accent color is a plain grey     */
     ramps:     (Ramp   | undefined)[],  /*  neutral ramp at 0, segment ramps at 1..N     */
     colors:    (string | undefined)[],  /*  palette colors, indexed ramp-major           */
-    cache:     MappingCache             /*  most recently used mappings                  */
+    cache:     MappingCache | undefined /*  most recently used mappings (lazily)         */
 }
-let lastPalette: Palette | null = null
+
+/*  the palettes of the most recently used options, the most recently used one first  */
+const palettes: Palette[] = []
 
 /*  derive the palette of the options (validating them)  */
 const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: number, chromatic: number, floor: number, ceiling: number, threshold: number, shift: number): Palette => {
@@ -335,7 +340,7 @@ const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: nu
         grey:   C < greyChroma,
         ramps:  new Array<Ramp | undefined>(1 + chromatic),
         colors: new Array<string | undefined>((1 + chromatic) * shades),
-        cache:  new MappingCache()
+        cache:  undefined
     }
 }
 
@@ -377,20 +382,38 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
     const ceiling   = options.ceiling   ?? defaultCeiling
     const threshold = options.threshold ?? defaultThreshold
     const shift     = options.shift     ?? defaultShift
-    let p = lastPalette
-    if (p === null
-        || p.neutral   !== neutral
-        || p.accent    !== accent
-        || p.shades    !== shades
-        || p.chromatic !== chromatic
-        || p.floor     !== floor
-        || p.ceiling   !== ceiling
-        || p.threshold !== threshold
-        || p.shift     !== shift)
-        p = lastPalette = derivePalette(neutral, accent, shades, chromatic, floor, ceiling, threshold, shift)
+    let p: Palette | undefined
+    let i = 0
+    for (; i < palettes.length; i++) {
+        const q = palettes[i]
+        if (   q.neutral   === neutral
+            && q.accent    === accent
+            && q.shades    === shades
+            && q.chromatic === chromatic
+            && q.floor     === floor
+            && q.ceiling   === ceiling
+            && q.threshold === threshold
+            && q.shift     === shift) {
+            p = q
+            break
+        }
+    }
+
+    /*  keep the palette as the most recently used one (evicting the least recently used one)  */
+    if (p === undefined) {
+        p = derivePalette(neutral, accent, shades, chromatic, floor, ceiling, threshold, shift)
+        if (palettes.length >= paletteMemoSize)
+            palettes.pop()
+        palettes.unshift(p)
+    }
+    else if (i > 0) {
+        palettes.splice(i, 1)
+        palettes.unshift(p)
+    }
 
     /*  look up the mapping cache in O(1)  */
-    let result = p.cache.get(color)
+    const cache = p.cache ??= new MappingCache()
+    let result = cache.get(color)
     if (result !== undefined)
         return result
 
@@ -422,7 +445,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
     }
 
     /*  remember the mapping in O(1)  */
-    p.cache.set(color, result)
+    cache.set(color, result)
     return result
 }
 
@@ -431,24 +454,34 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
 export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "shades" | "chromatic" | "floor" | "ceiling">, prefix = defaultPrefix): string {
     if (!prefixPattern.test(prefix))
         throw new Error(`invalid prefix "${prefix}" (expected characters "a-z", "A-Z", "0-9", "_", or "-")`)
-    const p = derivePalette(
-        options.neutral   ?? defaultNeutral,
-        options.accent    ?? defaultAccent,
-        options.shades    ?? defaultShades,
-        options.chromatic ?? defaultChromatic,
-        options.floor     ?? defaultFloor,
-        options.ceiling   ?? defaultCeiling,
-        defaultThreshold, defaultShift)
+    const neutral   = options.neutral   ?? defaultNeutral
+    const accent    = options.accent    ?? defaultAccent
+    const shades    = options.shades    ?? defaultShades
+    const chromatic = options.chromatic ?? defaultChromatic
+    const floor     = options.floor     ?? defaultFloor
+    const ceiling   = options.ceiling   ?? defaultCeiling
+
+    /*  reuse the ramps and colors of a memoized palette (which neither the
+        grey threshold nor the hue shift affects), or derive a fresh palette  */
+    const p = palettes.find((q) =>
+        q.neutral      === neutral
+        && q.accent    === accent
+        && q.shades    === shades
+        && q.chromatic === chromatic
+        && q.floor     === floor
+        && q.ceiling   === ceiling) ??
+        derivePalette(neutral, accent, shades, chromatic, floor, ceiling, defaultThreshold, defaultShift)
 
     /*  determine all colors, ramp by ramp, with the shades from dark to light  */
     const head = prefix !== "" ? `--${prefix}-` : "--"
     const vars: [ string, string ][] = []
     for (let index = 0; index <= p.chromatic; index++) {
-        const ramp = deriveRamp(p, index)
+        const ramp = p.ramps[index] ??= deriveRamp(p, index)
         const name = index === 0 ? "neutral" : `accent${index}`
         for (let shade = 0; shade < p.shades; shade++) {
             const l = ramp.from + ((ramp.to - ramp.from) * (shade / (p.shades - 1)))
-            vars.push([ `${head}${name}-${shade + 1}:`, formatOKLCH(l, ramp.c, ramp.h) ])
+            const color = p.colors[index * p.shades + shade] ??= formatOKLCH(l, ramp.c, ramp.h)
+            vars.push([ `${head}${name}-${shade + 1}:`, color ])
         }
     }
 

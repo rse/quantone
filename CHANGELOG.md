@@ -5,6 +5,7 @@ ChangeLog
 0.9.6 (2026-12-06)
 ------------------
 
+- IMPROVEMENT [code, docs, othr]: **BREAKING**: new defaults "floor" and "ceiling" 5 (were 20 and 10) and "threshold" 0.02 (was 0.04)
 - IMPROVEMENT [code]: API: memoize the 4 most recently used palettes, so calls alternating between option sets no longer re-derive their palette and lose their mapping cache
 - IMPROVEMENT [code]: API: "palette()" reuses the colors already derived for the same options and no longer allocates an unused mapping cache
 

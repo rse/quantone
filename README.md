@@ -31,7 +31,7 @@ reduced to an unobtrusive and uniform color scheme.
    is generated with the algorithm of [MRCS](https://github.com/rse/mrcs):
    the lightness of its base color is swept in **OKLCH** in K equal steps
    between a floor and a ceiling bound (0%...100% for a plain grey base
-   color, and for a chromatic one 20%...90% by default, configurable by
+   color, and for a chromatic one 5%...95% by default, configurable by
    the lightness *floor* and the *ceiling* inset below white), while its
    chroma and hue (its *tone*) stay fixed, and the chroma is reduced just
    enough to re-enter the **sRGB** gamut.
@@ -45,7 +45,7 @@ reduced to an unobtrusive and uniform color scheme.
 
 3. *Ramp Selection*:
    A source color with an **OKLCH** chroma below the grey *threshold*
-   (default: 0.04) counts as (almost) achromatic and maps onto the
+   (default: 0.02) counts as (almost) achromatic and maps onto the
    neutral ramp. Every other source color maps onto the ramp of the
    segment its hue falls into, after its **OKLCH** hue was rotated by the
    *shift* (default: 34 degrees), which shifts the tones of all source
@@ -111,12 +111,12 @@ color of the chromatic ramps (default: `#336699`), `-s`|`--shades <count>`
 for the number of shades per ramp (minimum: 2, default: 16),
 `-c`|`--chromatic <count>` for the number of chromatic hue segments
 (minimum: 1, default: 2), `-F`|`--floor <percent>` for the **OKLCH**
-lightness floor of the chromatic ramps (minimum: 0, default: 20),
+lightness floor of the chromatic ramps (minimum: 0, default: 5),
 `-C`|`--ceiling <percent>` for the **OKLCH** lightness inset below white
-of the chromatic ramps (minimum: 0, default: 10, with floor plus ceiling
+of the chromatic ramps (minimum: 0, default: 5, with floor plus ceiling
 below 100), `-t`|`--threshold <chroma>` for the
 **OKLCH** chroma below which a color maps onto the neutral ramp
-(minimum: 0, default: 0.04), and `-S`|`--shift <degrees>` for the
+(minimum: 0, default: 0.02), and `-S`|`--shift <degrees>` for the
 **OKLCH** hue rotation of the source colors (range: -180...180, default: 34).
 
 With `-p`|`--palette`, the entire palette is additionally printed

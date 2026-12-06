@@ -33,11 +33,11 @@ export type QuantoneOptions = {
     shades?:    number,         /*  number of shades per ramp, >= 2    (default: 16)         */
     chromatic?: number,         /*  number of hue segments, >= 1       (default: 2)          */
     floor?:     number,         /*  OKLCH lightness floor of the chromatic ramps,
-                                    in percent, >= 0                   (default: 20)         */
+                                    in percent, >= 0                   (default: 5)          */
     ceiling?:   number,         /*  OKLCH lightness inset below white of the
-                                    chromatic ramps, in percent, >= 0  (default: 10)         */
+                                    chromatic ramps, in percent, >= 0  (default: 5)          */
     threshold?: number,         /*  OKLCH chroma below which a source color maps onto
-                                    the neutral ramp, >= 0             (default: 0.04)       */
+                                    the neutral ramp, >= 0             (default: 0.02)       */
     shift?:     number          /*  OKLCH hue rotation of a source color,
                                     in degrees, -180..180              (default: 34)         */
 }
@@ -47,9 +47,9 @@ const defaultNeutral   = "#999999"
 const defaultAccent    = "#336699"
 const defaultShades    = 16
 const defaultChromatic = 2
-const defaultFloor     = 20
-const defaultCeiling   = 10
-const defaultThreshold = 0.04
+const defaultFloor     = 5
+const defaultCeiling   = 5
+const defaultThreshold = 0.02
 const defaultShift     = 34
 const defaultPrefix    = "quantone"
 

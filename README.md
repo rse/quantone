@@ -31,9 +31,10 @@ reduced to an unobtrusive and uniform color scheme.
    is generated with the algorithm of [MRCS](https://github.com/rse/mrcs):
    the lightness of its base color is swept in **OKLCH** in K equal steps
    between a floor and a ceiling bound (0%...100% for a plain grey base
-   color, 20%...90% for a chromatic one), while its chroma and hue (its
-   *tone*) stay fixed, and the chroma is reduced just enough to re-enter
-   the **sRGB** gamut.
+   color, and for a chromatic one 20%...90% by default, configurable by
+   the lightness *floor* and the *ceiling* inset below white), while its
+   chroma and hue (its *tone*) stay fixed, and the chroma is reduced just
+   enough to re-enter the **sRGB** gamut.
 
 2. *Hue Segments*:
    The hue circle is split into N equal-size segments of 360/N degrees.
@@ -109,7 +110,11 @@ neutral ramp (default: `#999999`), `-a`|`--accent <color>` for the base
 color of the chromatic ramps (default: `#336699`), `-s`|`--shades <count>`
 for the number of shades per ramp (minimum: 2, default: 16),
 `-c`|`--chromatic <count>` for the number of chromatic hue segments
-(minimum: 1, default: 2), `-t`|`--threshold <chroma>` for the
+(minimum: 1, default: 2), `-F`|`--floor <percent>` for the **OKLCH**
+lightness floor of the chromatic ramps (minimum: 0, default: 20),
+`-C`|`--ceiling <percent>` for the **OKLCH** lightness inset below white
+of the chromatic ramps (minimum: 0, default: 10, with floor plus ceiling
+below 100), `-t`|`--threshold <chroma>` for the
 **OKLCH** chroma below which a color maps onto the neutral ramp
 (minimum: 0, default: 0.04), and `-S`|`--shift <degrees>` for the
 **OKLCH** hue rotation of the source colors (range: -180...180, default: 34).
@@ -161,8 +166,8 @@ quantone({}, "brightCyan")
 ```
 
 Additionally, the function `palette(options, prefix)` renders the
-entire palette of the options `neutral`, `accent`, `shades`, and `chromatic`
-as CSS custom properties of a `:root` block, like the `root` format of
+entire palette of the options `neutral`, `accent`, `shades`, `chromatic`,
+`floor`, and `ceiling` as CSS custom properties of a `:root` block, like the `root` format of
 **MRCS**. The colors are named `--<prefix>-neutral-<M>` and
 `--<prefix>-accent<N>-<M>`, where N counts the hue segments and M the
 shades (dark to light), both from 1. The prefix defaults to `quantone`,

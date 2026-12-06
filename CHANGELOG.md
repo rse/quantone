@@ -2,6 +2,11 @@
 ChangeLog
 =========
 
+0.9.5 (2026-12-06)
+------------------
+
+- FEATURE [code, docs, othr]: new options "floor" and "ceiling" (API, CLI "-F|--floor" and "-C|--ceiling", and web page) for the OKLCH lightness bounds of the chromatic ramps (default: 20 and 10 percent)
+
 0.9.4 (2026-12-06)
 ------------------
 

@@ -44,6 +44,8 @@ import { quantone, palette, type QuantoneOptions } from "./quantone-api.js"
         .option("-a, --accent <color>",     "base color of the chromatic ramps (default: \"#336699\")")
         .option("-s, --shades <count>",     "number of shades per ramp, >= 2 (default: 16)", decimal)
         .option("-c, --chromatic <count>",  "number of chromatic hue segments, >= 1 (default: 2)", decimal)
+        .option("-F, --floor <percent>",    "OKLCH lightness floor of the chromatic ramps, >= 0 (default: 20)", decimal)
+        .option("-C, --ceiling <percent>",  "OKLCH lightness inset below white of the chromatic ramps, >= 0 (default: 10)", decimal)
         .option("-t, --threshold <chroma>", "OKLCH chroma below which a color maps onto the neutral ramp (default: 0.04)", decimal)
         .option("-S, --shift <degrees>",    "OKLCH hue rotation of the source colors, -180..180 (default: 34)", decimal)
         .option("-p, --palette",            "print the palette as CSS custom properties")

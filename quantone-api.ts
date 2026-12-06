@@ -32,6 +32,10 @@ export type QuantoneOptions = {
     accent?:    QuantoneColor,  /*  base color of the chromatic ramps  (default: "#336699")  */
     shades?:    number,         /*  number of shades per ramp, >= 2    (default: 16)         */
     chromatic?: number,         /*  number of hue segments, >= 1       (default: 2)          */
+    floor?:     number,         /*  OKLCH lightness floor of the chromatic ramps,
+                                    in percent, >= 0                   (default: 20)         */
+    ceiling?:   number,         /*  OKLCH lightness inset below white of the
+                                    chromatic ramps, in percent, >= 0  (default: 10)         */
     threshold?: number,         /*  OKLCH chroma below which a source color maps onto
                                     the neutral ramp, >= 0             (default: 0.04)       */
     shift?:     number          /*  OKLCH hue rotation of a source color,
@@ -43,6 +47,8 @@ const defaultNeutral   = "#999999"
 const defaultAccent    = "#336699"
 const defaultShades    = 16
 const defaultChromatic = 2
+const defaultFloor     = 20
+const defaultCeiling   = 10
 const defaultThreshold = 0.04
 const defaultShift     = 34
 const defaultPrefix    = "quantone"
@@ -51,8 +57,6 @@ const defaultPrefix    = "quantone"
 const greyChroma    = 0.01  /*  OKLCH chroma below which a base color counts as plain grey  */
 const greyFloor     = 0     /*  lightness floor   of a plain grey color (in percent)        */
 const greyCeiling   = 0     /*  lightness ceiling of a plain grey color (in percent)        */
-const colorFloor    = 20    /*  lightness floor   of a chromatic color (in percent)         */
-const colorCeiling  = 10    /*  lightness ceiling of a chromatic color (in percent)         */
 const clampEpsilon  = 0.4 / Math.pow(2, 13)  /*  resolution of the chroma bisection (as in culori)  */
 
 /*  number of most recently used mappings kept in the mapping cache  */
@@ -286,6 +290,8 @@ type Palette = {
     accent:    QuantoneColor,
     shades:    number,
     chromatic: number,
+    floor:     number,
+    ceiling:   number,
     threshold: number,
     shift:     number,
     width:     number,                  /*  hue width of a chromatic segment             */
@@ -300,13 +306,19 @@ type Palette = {
 let lastPalette: Palette | null = null
 
 /*  derive the palette of the options (validating them)  */
-const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: number, chromatic: number, threshold: number, shift: number): Palette => {
+const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: number, chromatic: number, floor: number, ceiling: number, threshold: number, shift: number): Palette => {
     if (!Number.isInteger(shades) || shades < 2)
         throw new Error(`invalid number of shades "${shades}" (expected integer >= 2)`)
     if (!Number.isInteger(chromatic) || chromatic < 1)
         throw new Error(`invalid number of chromatic segments "${chromatic}" (expected integer >= 1)`)
     if ((1 + chromatic) * shades > 2 ** 24)
         throw new Error(`invalid number of palette colors "${(1 + chromatic) * shades}" (expected at most ${2 ** 24})`)
+    if (!Number.isFinite(floor) || floor < 0)
+        throw new Error(`invalid lightness floor "${floor}" (expected number >= 0)`)
+    if (!Number.isFinite(ceiling) || ceiling < 0)
+        throw new Error(`invalid lightness ceiling "${ceiling}" (expected number >= 0)`)
+    if (floor + ceiling >= 100)
+        throw new Error(`invalid lightness floor "${floor}" and ceiling "${ceiling}" (expected sum < 100)`)
     if (!Number.isFinite(threshold) || threshold < 0)
         throw new Error(`invalid grey threshold "${threshold}" (expected number >= 0)`)
     if (!Number.isFinite(shift) || shift < -180 || shift > 180)
@@ -315,7 +327,7 @@ const derivePalette = (neutral: QuantoneColor, accent: QuantoneColor, shades: nu
     parseColor(accent, "accent")
     rgbToOKLCH()
     return {
-        neutral, accent, shades, chromatic, threshold, shift,
+        neutral, accent, shades, chromatic, floor, ceiling, threshold, shift,
         width:  360 / chromatic,
         l:      L,
         c:      C,
@@ -349,8 +361,8 @@ const deriveRamp = (p: Palette, index: number): Ramp => {
     return {
         c:    C,
         h:    H,
-        from: (grey ? greyFloor : colorFloor) / 100,
-        to:   (100 - (grey ? greyCeiling : colorCeiling)) / 100
+        from: (grey ? greyFloor : p.floor) / 100,
+        to:   (100 - (grey ? greyCeiling : p.ceiling)) / 100
     }
 }
 
@@ -361,6 +373,8 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
     const accent    = options.accent    ?? defaultAccent
     const shades    = options.shades    ?? defaultShades
     const chromatic = options.chromatic ?? defaultChromatic
+    const floor     = options.floor     ?? defaultFloor
+    const ceiling   = options.ceiling   ?? defaultCeiling
     const threshold = options.threshold ?? defaultThreshold
     const shift     = options.shift     ?? defaultShift
     let p = lastPalette
@@ -369,9 +383,11 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
         || p.accent    !== accent
         || p.shades    !== shades
         || p.chromatic !== chromatic
+        || p.floor     !== floor
+        || p.ceiling   !== ceiling
         || p.threshold !== threshold
         || p.shift     !== shift)
-        p = lastPalette = derivePalette(neutral, accent, shades, chromatic, threshold, shift)
+        p = lastPalette = derivePalette(neutral, accent, shades, chromatic, floor, ceiling, threshold, shift)
 
     /*  look up the mapping cache in O(1)  */
     let result = p.cache.get(color)
@@ -412,7 +428,7 @@ export function quantone (options: QuantoneOptions, color: QuantoneColor): strin
 
 /*  render the palette of the options as CSS custom properties of a ":root" block
     (as in @rse/mrcs), named "--<prefix>-neutral-<M>" and "--<prefix>-accent<N>-<M>"  */
-export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "shades" | "chromatic">, prefix = defaultPrefix): string {
+export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "shades" | "chromatic" | "floor" | "ceiling">, prefix = defaultPrefix): string {
     if (!prefixPattern.test(prefix))
         throw new Error(`invalid prefix "${prefix}" (expected characters "a-z", "A-Z", "0-9", "_", or "-")`)
     const p = derivePalette(
@@ -420,6 +436,8 @@ export function palette (options: Pick<QuantoneOptions, "neutral" | "accent" | "
         options.accent    ?? defaultAccent,
         options.shades    ?? defaultShades,
         options.chromatic ?? defaultChromatic,
+        options.floor     ?? defaultFloor,
+        options.ceiling   ?? defaultCeiling,
         defaultThreshold, defaultShift)
 
     /*  determine all colors, ramp by ramp, with the shades from dark to light  */

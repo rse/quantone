@@ -636,6 +636,22 @@
                             <div class="error" v-if="errors.shades">{{ errors.shades }}</div>
                             <div class="hint" v-else>≥ 2 shades per ramp</div>
                         </div>
+                        <div class="field" v-bind:class="{ invalid: errors.ceiling }">
+                            <label for="ceiling">ceiling</label>
+                            <div class="value"><input id="ceiling" type="number" min="0" max="100" v-model="ceiling"/><span class="unit">%</span></div>
+                            <input class="below" type="range" min="0" max="50" step="1" v-model="ceiling"
+                                aria-label="ceiling" v-bind:style="{ '--p': percent(Number(ceiling), 0, 50) }"/>
+                            <div class="error" v-if="errors.ceiling">{{ errors.ceiling }}</div>
+                            <div class="hint" v-else>OKLCH lightness inset below white</div>
+                        </div>
+                        <div class="field" v-bind:class="{ invalid: errors.floor }">
+                            <label for="floor">floor</label>
+                            <div class="value"><input id="floor" type="number" min="0" max="100" v-model="floor"/><span class="unit">%</span></div>
+                            <input class="below" type="range" min="0" max="50" step="1" v-model="floor"
+                                aria-label="floor" v-bind:style="{ '--p': percent(Number(floor), 0, 50) }"/>
+                            <div class="error" v-if="errors.floor">{{ errors.floor }}</div>
+                            <div class="hint" v-else>OKLCH lightness floor of chromatic ramps</div>
+                        </div>
                         <div class="field" v-bind:class="{ invalid: errors.chromatic }">
                             <label for="chromatic">chromatic</label>
                             <div class="value"><input id="chromatic" type="number" min="1" v-model="chromatic"/></div>
@@ -1042,6 +1058,8 @@
                     neutral:   "#999999",
                     accent:    "#336699",
                     shades:    16,
+                    ceiling:   10,
+                    floor:     20,
                     chromatic: 2,
                     threshold: 0.04,
                     shift:     34,
@@ -1071,6 +1089,8 @@
                         neutral:   this.neutral.trim(),
                         accent:    this.accent.trim(),
                         shades:    this.shades    === "" ? NaN : Number(this.shades),
+                        ceiling:   this.ceiling   === "" ? NaN : Number(this.ceiling),
+                        floor:     this.floor     === "" ? NaN : Number(this.floor),
                         chromatic: this.chromatic === "" ? NaN : Number(this.chromatic),
                         threshold: this.greyThreshold,
                         shift:     this.hueShift
@@ -1114,7 +1134,7 @@
                     the palette options (without the mapping-only ones) and the prefix  */
                 schemeCall () {
                     const value  = (v) => typeof v === "string" ? JSON.stringify(v) : String(v)
-                    const keys   = [ "neutral", "accent", "shades", "chromatic" ]
+                    const keys   = [ "neutral", "accent", "shades", "ceiling", "floor", "chromatic" ]
                     const width  = Math.max(...keys.map((key) => key.length)) + 1
                     const tokens = [
                         { type: "keyword", text: "import" },
@@ -1140,8 +1160,8 @@
                     return this.cliCall(Object.entries(this.options), this.preview !== null ? this.preview : this.source)
                 },
                 schemeCli () {
-                    const { neutral, accent, shades, chromatic } = this.options
-                    return this.cliCall(Object.entries({ neutral, accent, shades, chromatic, prefix: this.prefix.trim() }))
+                    const { neutral, accent, shades, ceiling, floor, chromatic } = this.options
+                    return this.cliCall(Object.entries({ neutral, accent, shades, ceiling, floor, chromatic, prefix: this.prefix.trim() }))
                 },
 
                 /*  the result of the color scheme API call (or null on invalid parameters)  */
@@ -1187,6 +1207,12 @@
                         check("shades", { shades: this.options.shades, chromatic: this.options.chromatic })
                         errors.chromatic = errors.shades
                     }
+
+                    /*  check the lightness floor and ceiling combined  */
+                    if (errors.floor === "" && errors.ceiling === "") {
+                        check("floor", { shades: 2, chromatic: 1, floor: this.options.floor, ceiling: this.options.ceiling })
+                        errors.ceiling = errors.floor
+                    }
                     return errors
                 },
 
@@ -1226,7 +1252,7 @@
 
                 /*  the palette ramps (derived exactly like the API, which does not expose them)  */
                 ramps () {
-                    if ([ "neutral", "accent", "shades", "chromatic" ].some((key) => this.errors[key] !== ""))
+                    if ([ "neutral", "accent", "shades", "ceiling", "floor", "chromatic" ].some((key) => this.errors[key] !== ""))
                         return null
                     const shades    = Number(this.shades)
                     const chromatic = Number(this.chromatic)
@@ -1249,8 +1275,8 @@
                             base = formatOKLCH(al, ac, (ah + (i - 1) * 360 / chromatic) % 360)
                             ;[ , c, h ] = rgbToLCH(hexToRGB(base))
                         }
-                        const from = grey ? 0 : 0.2
-                        const to   = grey ? 1 : 0.9
+                        const from = grey ? 0 : this.options.floor / 100
+                        const to   = grey ? 1 : (100 - this.options.ceiling) / 100
                         return {
                             name:   i === 0 ? "neutral" : `accent ${i}`,
                             base,

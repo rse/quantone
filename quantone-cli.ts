@@ -36,6 +36,10 @@ import { quantone, palette, type QuantoneOptions } from "./quantone-api.js"
         return Number(value)
     }
 
+    /*  parse a decimal number or else a name option argument  */
+    const decimalOrName = (value: string) =>
+        /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : value
+
     /*  parse command-line arguments  */
     const program = new Command()
         .name("quantone")
@@ -43,7 +47,9 @@ import { quantone, palette, type QuantoneOptions } from "./quantone-api.js"
         .option("-n, --neutral <color>",    "base color of the neutral ramp (default: \"#999999\")")
         .option("-a, --accent <color>",     "base color of the chromatic ramps (default: \"#336699\")")
         .option("-s, --shades <count>",     "number of shades per ramp, >= 2 (default: 16)", decimal)
-        .option("-c, --chromatic <count>",  "number of chromatic hue segments, >= 1 (default: 2)", decimal)
+        .option("-c, --chromatic <count>",  "number of chromatic hue segments, >= 1, or color harmony " +
+            "\"monochromatic\", \"complementary\", \"analogous\", \"split\", \"triadic\", \"rectangle\", or \"square\" (default: 2)", decimalOrName)
+        .option("-W, --spread <degrees>",   "OKLCH hue spread of the harmonies \"analogous\", \"split\", and \"rectangle\", 0..90 (default: 30)", decimal)
         .option("-F, --floor <percent>",    "OKLCH lightness floor of the chromatic ramps, >= 0 (default: 5)", decimal)
         .option("-C, --ceiling <percent>",  "OKLCH lightness inset below white of the chromatic ramps, >= 0 (default: 5)", decimal)
         .option("-t, --threshold <chroma>", "OKLCH chroma below which a color maps onto the neutral ramp (default: 0.02)", decimal)

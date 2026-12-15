@@ -42,6 +42,13 @@ reduced to an unobtrusive and uniform color scheme.
    base color of segment i is the accent color rotated by i × 360/N
    degrees (keeping its lightness, and its chroma as far as the **sRGB**
    gamut allows), like the complement transposition of **MRCS**.
+   Alternatively, a named *color harmony* places the base colors at
+   unequal hue offsets to the accent color, while every ramp still serves
+   one equal-size segment, in hue order: `monochromatic` (0°),
+   `complementary` (0°, 180°), `analogous` (0°, ±*spread*), `split` (0°,
+   180° ± *spread*), `triadic` (0°, 120°, 240°), `rectangle` (0°,
+   *spread*, 180°, 180° + *spread*), and `square` (0°, 90°, 180°, 270°),
+   where the *spread* defaults to 30 degrees.
 
 3. *Ramp Selection*:
    A source color with an **OKLCH** chroma below the grey *threshold*
@@ -121,7 +128,10 @@ neutral ramp (default: `#999999`), `-a`|`--accent <color>` for the base
 color of the chromatic ramps (default: `#336699`), `-s`|`--shades <count>`
 for the number of shades per ramp (minimum: 2, default: 16),
 `-c`|`--chromatic <count>` for the number of chromatic hue segments
-(minimum: 1, default: 2), `-F`|`--floor <percent>` for the **OKLCH**
+(minimum: 1, default: 2) or alternatively a color harmony name (see
+above), `-W`|`--spread <degrees>` for the **OKLCH** hue spread of the
+harmonies `analogous`, `split`, and `rectangle` (range: above 0 up to 90,
+default: 30), `-F`|`--floor <percent>` for the **OKLCH**
 lightness floor of the chromatic ramps (minimum: 0, default: 5),
 `-C`|`--ceiling <percent>` for the **OKLCH** lightness inset below white
 of the chromatic ramps (minimum: 0, default: 5, with floor plus ceiling
@@ -177,6 +187,10 @@ quantone({
     shift: -30 
 }, "#ff8000")
 
+/*  map a true color onto a split-complementary palette
+    (accent plus the two hues 20 degrees beside its complement)  */
+quantone({ chromatic: "split", spread: 20 }, "#ff8000")
+
 /*  map ANSI colors onto the default palette  */
 quantone({}, 208)
 quantone({}, "brightCyan")
@@ -188,7 +202,7 @@ quantone({ gamma: 1.2, contrast: 30 }, "#000080", "#282c34")
 
 Additionally, the function `palette(options, prefix)` renders the
 entire palette of the options `neutral`, `accent`, `shades`, `chromatic`,
-`floor`, and `ceiling` as CSS custom properties of a `:root` block, like the `root` format of
+`spread`, `floor`, and `ceiling` as CSS custom properties of a `:root` block, like the `root` format of
 **MRCS**. The colors are named `--<prefix>-neutral-<M>` and
 `--<prefix>-accent<N>-<M>`, where N counts the hue segments and M the
 shades (dark to light), both from 1. The prefix defaults to `quantone`,
@@ -205,7 +219,8 @@ palette({})
 Finally, the page `quantone-web.html` (to be opened after a build, or online
 at [rse.github.io/quantone](https://rse.github.io/quantone/)) allows to
 interactively explore the mapping. It takes the palette options (with color
-pickers for the neutral and accent color) and a source **HSL** lightness, and
+pickers for the neutral and accent color, and a selection of the color
+harmony) and a source **HSL** lightness, and
 selects the source **HSL** hue and saturation on a hue circle (with grey in the
 middle) by mouse, where a
 click locks the selection and the arrow keys nudge it. It shows the source and
@@ -219,7 +234,9 @@ between the API call and the equivalent CLI call.
 The hue circle additionally shows, as white lines, the grey
 threshold as a dotted inner boundary, the divider lines between the hue
 segments as dashed lines, starting at this boundary, plus the segment
-borders shifted by the hue shift as solid lines. As all are determined in
+borders shifted by the hue shift as solid lines, plus the color harmony as
+thin spokes from the center to the base colors of the chromatic ramps.
+As the borders are determined in
 **OKLCH**, they are curved on the **HSL**-based hue circle. Below, a grid shows all 256 ANSI colors in the
 **xterm** layout, as source colors, target colors, or both, where hovering
 a color loads it into the mapping, and clicking it locks it on the hue circle.

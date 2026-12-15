@@ -2,6 +2,12 @@
 ChangeLog
 =========
 
+0.9.8 (2026-12-14)
+------------------
+
+- FEATURE [code, docs, othr]: option "chromatic" also accepts the color harmonies "monochromatic", "complementary", "analogous", "split", "triadic", "rectangle", and "square" (API, CLI, and web page, with harmony spokes on the hue circle)
+- FEATURE [code, docs, othr]: new option "spread" (API, CLI "-W|--spread", and web page) for the hue spread of the harmonies "analogous", "split", and "rectangle" (default: 30)
+
 0.9.7 (2026-12-06)
 ------------------
 

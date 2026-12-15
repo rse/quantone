@@ -1,6 +1,6 @@
 {
     "name":                                 "quantone",
-    "version":                              "0.9.7",
+    "version":                              "0.9.8",
     "homepage":                             "https://github.com/rse/quantone",
     "description":                          "Quantize True Colors onto a Toned Palette",
     "author": {
